@@ -1,0 +1,46 @@
+import 'package:combo_caller/core/providers.dart';
+import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
+import 'package:combo_caller/features/settings/domain/entities/preset.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final settingsProvider =
+    AsyncNotifierProvider<SettingsNotifier, DrillSettings>(SettingsNotifier.new);
+
+class SettingsNotifier extends AsyncNotifier<DrillSettings> {
+  @override
+  Future<DrillSettings> build() => ref.watch(settingsRepositoryProvider).load();
+
+  Future<void> change(DrillSettings Function(DrillSettings current) update) async {
+    final next = update(await future);
+    state = AsyncData(next);
+    await ref.read(settingsRepositoryProvider).save(next);
+  }
+
+  Future<void> applyPreset(Preset preset) => change(preset.applyTo);
+}
+
+final presetsProvider =
+    AsyncNotifierProvider<PresetsNotifier, List<Preset>>(PresetsNotifier.new);
+
+class PresetsNotifier extends AsyncNotifier<List<Preset>> {
+  @override
+  Future<List<Preset>> build() => ref.watch(presetRepositoryProvider).load();
+
+  Future<void> saveFrom(DrillSettings settings, String name) async {
+    final preset = Preset.fromSettings(
+      id: 'user-${DateTime.now().microsecondsSinceEpoch}',
+      name: name,
+      settings: settings,
+    );
+    await _update((list) => [...list, preset]);
+  }
+
+  Future<void> remove(String id) =>
+      _update((list) => list.where((p) => p.id != id).toList());
+
+  Future<void> _update(List<Preset> Function(List<Preset>) change) async {
+    final next = change(await future);
+    state = AsyncData(next);
+    await ref.read(presetRepositoryProvider).save(next);
+  }
+}

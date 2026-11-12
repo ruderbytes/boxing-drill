@@ -1,0 +1,68 @@
+import 'package:flutter/foundation.dart';
+
+enum Stance { orthodox, southpaw }
+
+enum VoiceLanguage {
+  english('en', 'en-US'),
+  indonesian('id', 'id-ID');
+
+  const VoiceLanguage(this.code, this.ttsLocale);
+
+  /// Nama folder aset: assets/audio/voices/<code>/
+  final String code;
+  final String ttsLocale;
+}
+
+@immutable
+class DrillSettings {
+  const DrillSettings({
+    this.rounds = 3,
+    this.roundSeconds = 180,
+    this.restSeconds = 60,
+    this.comboPauseSeconds = 2.0,
+    this.punchGapSeconds = 0.6,
+    this.speechRate = 1.1,
+    this.stance = Stance.orthodox,
+    this.shuffle = true,
+    this.voiceLanguage = VoiceLanguage.english,
+  });
+
+  final int rounds;
+  final int roundSeconds;
+  final int restSeconds;
+  final double comboPauseSeconds;
+  final double punchGapSeconds;
+  final double speechRate;
+  final Stance stance;
+  final bool shuffle;
+  final VoiceLanguage voiceLanguage;
+
+  Duration get comboPause => _seconds(comboPauseSeconds);
+  Duration get punchGap => _seconds(punchGapSeconds);
+
+  static Duration _seconds(double value) =>
+      Duration(milliseconds: (value * 1000).round());
+
+  DrillSettings copyWith({
+    int? rounds,
+    int? roundSeconds,
+    int? restSeconds,
+    double? comboPauseSeconds,
+    double? punchGapSeconds,
+    double? speechRate,
+    Stance? stance,
+    bool? shuffle,
+    VoiceLanguage? voiceLanguage,
+  }) =>
+      DrillSettings(
+        rounds: rounds ?? this.rounds,
+        roundSeconds: roundSeconds ?? this.roundSeconds,
+        restSeconds: restSeconds ?? this.restSeconds,
+        comboPauseSeconds: comboPauseSeconds ?? this.comboPauseSeconds,
+        punchGapSeconds: punchGapSeconds ?? this.punchGapSeconds,
+        speechRate: speechRate ?? this.speechRate,
+        stance: stance ?? this.stance,
+        shuffle: shuffle ?? this.shuffle,
+        voiceLanguage: voiceLanguage ?? this.voiceLanguage,
+      );
+}

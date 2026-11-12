@@ -1,0 +1,106 @@
+import 'dart:convert';
+
+import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
+import 'package:combo_caller/features/settings/domain/entities/preset.dart';
+import 'package:combo_caller/features/settings/domain/repositories/settings_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class SharedPrefsSettingsRepository implements SettingsRepository {
+  SharedPrefsSettingsRepository(this._prefs);
+
+  static const _key = 'settings.v1';
+  final SharedPreferences _prefs;
+
+  @override
+  Future<DrillSettings> load() async {
+    const defaults = DrillSettings();
+    final raw = _prefs.getString(_key);
+    if (raw == null) return defaults;
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      return DrillSettings(
+        rounds: (m['rounds'] as num?)?.toInt() ?? defaults.rounds,
+        roundSeconds: (m['roundSeconds'] as num?)?.toInt() ?? defaults.roundSeconds,
+        restSeconds: (m['restSeconds'] as num?)?.toInt() ?? defaults.restSeconds,
+        comboPauseSeconds:
+            (m['comboPauseSeconds'] as num?)?.toDouble() ?? defaults.comboPauseSeconds,
+        punchGapSeconds:
+            (m['punchGapSeconds'] as num?)?.toDouble() ?? defaults.punchGapSeconds,
+        speechRate: (m['speechRate'] as num?)?.toDouble() ?? defaults.speechRate,
+        stance: Stance.values.asNameMap()[m['stance']] ?? defaults.stance,
+        shuffle: m['shuffle'] as bool? ?? defaults.shuffle,
+        voiceLanguage:
+            VoiceLanguage.values.asNameMap()[m['voiceLanguage']] ?? defaults.voiceLanguage,
+      );
+    } on Object {
+      return defaults;
+    }
+  }
+
+  @override
+  Future<void> save(DrillSettings s) async {
+    await _prefs.setString(
+      _key,
+      jsonEncode({
+        'rounds': s.rounds,
+        'roundSeconds': s.roundSeconds,
+        'restSeconds': s.restSeconds,
+        'comboPauseSeconds': s.comboPauseSeconds,
+        'punchGapSeconds': s.punchGapSeconds,
+        'speechRate': s.speechRate,
+        'stance': s.stance.name,
+        'shuffle': s.shuffle,
+        'voiceLanguage': s.voiceLanguage.name,
+      }),
+    );
+  }
+}
+
+class SharedPrefsPresetRepository implements PresetRepository {
+  SharedPrefsPresetRepository(this._prefs);
+
+  static const _key = 'presets.v1';
+  final SharedPreferences _prefs;
+
+  @override
+  Future<List<Preset>> load() async {
+    final raw = _prefs.getString(_key);
+    final user = <Preset>[];
+    if (raw != null) {
+      try {
+        for (final item in jsonDecode(raw) as List<dynamic>) {
+          user.add(_decode(item as Map<String, dynamic>));
+        }
+      } on Object {
+        user.clear();
+      }
+    }
+    return [...Preset.builtIns, ...user];
+  }
+
+  @override
+  Future<void> save(List<Preset> presets) async {
+    final user = presets.where((p) => !p.builtIn).map(_encode).toList();
+    await _prefs.setString(_key, jsonEncode(user));
+  }
+
+  Map<String, Object> _encode(Preset p) => {
+        'id': p.id,
+        'name': p.name,
+        'rounds': p.rounds,
+        'roundSeconds': p.roundSeconds,
+        'restSeconds': p.restSeconds,
+        'comboPauseSeconds': p.comboPauseSeconds,
+        'punchGapSeconds': p.punchGapSeconds,
+      };
+
+  Preset _decode(Map<String, dynamic> m) => Preset(
+        id: m['id'] as String,
+        name: m['name'] as String,
+        rounds: (m['rounds'] as num).toInt(),
+        roundSeconds: (m['roundSeconds'] as num).toInt(),
+        restSeconds: (m['restSeconds'] as num).toInt(),
+        comboPauseSeconds: (m['comboPauseSeconds'] as num).toDouble(),
+        punchGapSeconds: (m['punchGapSeconds'] as num).toDouble(),
+      );
+}
