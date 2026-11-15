@@ -74,7 +74,7 @@ class _SettingsForm extends ConsumerWidget {
               children: [
                 for (final preset in presets)
                   InputChip(
-                    label: Text(preset.name),
+                    label: Text(preset.nameFor(settings.voiceLanguage)),
                     onPressed: () => notifier.applyPreset(preset),
                     onDeleted: preset.builtIn
                         ? null

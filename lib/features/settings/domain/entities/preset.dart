@@ -62,6 +62,14 @@ class Preset {
   final double punchGapSeconds;
   final bool builtIn;
 
+  String nameFor(VoiceLanguage lang) {
+    if (!builtIn) return name;
+    final isEn = lang == VoiceLanguage.english;
+    if (id == 'builtin-cardio') return isEn ? '5-Round Cardio' : 'Kardio 5 ronde';
+    if (id == 'builtin-technique') return isEn ? 'Beginner Technique' : 'Teknik pemula';
+    return name;
+  }
+
   DrillSettings applyTo(DrillSettings base) => base.copyWith(
         rounds: rounds,
         roundSeconds: roundSeconds,
