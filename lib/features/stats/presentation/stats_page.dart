@@ -75,7 +75,12 @@ class StatsPage extends ConsumerWidget {
             ],
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: _Heatmap(stats: stats, scheme: scheme, language: lang),
+              child: _Heatmap(
+                stats: stats,
+                scheme: scheme,
+                language: lang,
+                goalRounds: settings?.rounds ?? 5,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -243,11 +248,15 @@ class _Heatmap extends StatelessWidget {
     required this.stats,
     required this.scheme,
     required this.language,
+    required this.goalRounds,
   });
 
   final Map<String, DayStat> stats;
   final ColorScheme scheme;
   final VoiceLanguage language;
+
+  /// Target ronde harian (dari pengaturan) sebagai basis level opasitas.
+  final int goalRounds;
 
   @override
   Widget build(BuildContext context) {
@@ -286,11 +295,23 @@ class _Heatmap extends StatelessWidget {
                           final day = weekStart.add(Duration(days: row));
                           final stat = stats[_dayKey(day)] ?? const DayStat();
                           final isToday = day == todayDate;
-                          final color = stat.sessions == 0
-                              ? scheme.surfaceContainerHighest
-                              : isToday || stat.rounds >= 8
-                                  ? scheme.primary
-                                  : scheme.primary.withValues(alpha: 0.25);
+                          Color color;
+                          if (stat.sessions == 0) {
+                            color = scheme.surfaceContainerHighest;
+                          } else if (isToday) {
+                            color = scheme.primary;
+                          } else {
+                            // Level opasitas seperti contribution graph GitHub:
+                            // naik mengikuti porsi ronde harian vs target.
+                            final ratio = goalRounds <= 0 ? 1.0 : stat.rounds / goalRounds;
+                            final alpha = switch (ratio) {
+                              >= 1 => 1.0,
+                              >= 0.66 => 0.75,
+                              >= 0.33 => 0.5,
+                              _ => 0.25,
+                            };
+                            color = scheme.primary.withValues(alpha: alpha);
+                          }
                           return Container(
                             height: 16,
                             decoration: BoxDecoration(
