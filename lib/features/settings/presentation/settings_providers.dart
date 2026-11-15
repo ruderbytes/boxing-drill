@@ -1,6 +1,7 @@
 import 'package:combo_caller/core/providers.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/domain/entities/preset.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final settingsProvider =
@@ -42,5 +43,27 @@ class PresetsNotifier extends AsyncNotifier<List<Preset>> {
     final next = change(await future);
     state = AsyncData(next);
     await ref.read(presetRepositoryProvider).save(next);
+  }
+}
+
+/// Mode tampilan aplikasi: ikut sistem, terang, atau gelap. Persisten.
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  static const _key = 'themeMode.v1';
+
+  @override
+  ThemeMode build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return ThemeMode.values.firstWhere(
+      (m) => m.name == prefs.getString(_key),
+      orElse: () => ThemeMode.system,
+    );
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    state = mode;
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setString(_key, mode.name);
   }
 }

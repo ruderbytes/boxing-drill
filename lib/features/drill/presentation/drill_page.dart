@@ -19,6 +19,7 @@ class _Palette {
   const _Palette({
     required this.primary,
     required this.onPrimary,
+    required this.restPrimary,
     required this.bg,
     required this.surface,
     required this.ink,
@@ -28,6 +29,7 @@ class _Palette {
 
   final Color primary;
   final Color onPrimary;
+  final Color restPrimary;
   final Color bg;
   final Color surface;
   final Color ink;
@@ -38,6 +40,7 @@ class _Palette {
       ? const _Palette(
           primary: Color(0xFFD00000),
           onPrimary: Colors.white,
+          restPrimary: Color(0xFF16A34A),
           bg: Color(0xFFEEF1F5),
           surface: Colors.white,
           ink: Color(0xFF16202B),
@@ -47,6 +50,7 @@ class _Palette {
       : const _Palette(
           primary: Color(0xFFFF4B4B),
           onPrimary: Color(0xFF2B0505),
+          restPrimary: Color(0xFF22C55E),
           bg: Color(0xFF0E0F11),
           surface: Color(0xFF1B1E22),
           ink: Color(0xFFF3F4F6),
@@ -94,19 +98,25 @@ class DrillPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                _title(drill),
-                style: TextStyle(
-                  color: palette.ink,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
+              if (drill.phase != DrillPhase.finished) ...[
+                Text(
+                  _title(drill),
+                  style: TextStyle(
+                    color: palette.ink,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+              ],
               // Progress bar ronde saat sedang aktif.
               if (drill.isActive && !drill.paused)
-                _RoundProgress(fraction: elapsedFraction, palette: palette),
+                _RoundProgress(
+                  fraction: elapsedFraction,
+                  palette: palette,
+                  isRest: drill.phase == DrillPhase.rest,
+                ),
               Expanded(
                 child: switch (drill.phase) {
                   DrillPhase.finished => _FinishedSummary(
@@ -133,6 +143,7 @@ class DrillPage extends ConsumerWidget {
                             total: drill.combo?.punches.length ?? 0,
                             palette: palette,
                             timerText: formatClock(remaining),
+                            isRest: drill.phase == DrillPhase.rest,
                           ),
                       },
                     ),
@@ -180,22 +191,26 @@ class DrillPage extends ConsumerWidget {
 
   /// Kode pukulan di dalam lingkaran.
   ///
-  /// Saat work: satu pukulan saja, mengikuti yang sedang disebut voice.
-  /// Saat rest: preview seluruh combo berikutnya.
+  /// Saat work: kode pukulan (contoh: 1, 2, 3).
+  /// Saat rest: tulisan "REST".
   static String _ringCode(DrillState s) {
+    if (s.phase == DrillPhase.rest) return 'REST';
     final combo = s.combo;
     if (combo == null) return '';
-    if (s.phase == DrillPhase.rest) return combo.label;
     final index = s.activeIndex.clamp(0, combo.punches.length - 1);
     return combo.punches[index].code;
   }
 
   /// Nama pukulan di dalam lingkaran.
+  ///
+  /// Saat work: nama pukulan (contoh: jab, cross).
+  /// Saat rest: preview combo berikutnya (contoh: 1-1-2 · jab · jab · cross).
   static String _ringName(DrillState s, DrillSettings settings) {
     final combo = s.combo;
     if (combo == null) return '';
+    final cues = combo.punches.map((p) => VoiceCue.of(p, settings.stance).text).join(' · ');
     if (s.phase == DrillPhase.rest) {
-      return combo.punches.map((p) => VoiceCue.of(p, settings.stance).text).join(' · ');
+      return '${combo.label} · $cues';
     }
     final index = s.activeIndex.clamp(0, combo.punches.length - 1);
     return VoiceCue.of(combo.punches[index], settings.stance).text;
@@ -357,13 +372,19 @@ class _FinishedSummary extends StatelessWidget {
 
 /// Progress bar tipis di bawah judul: [Done merah] + [Left outline].
 class _RoundProgress extends StatelessWidget {
-  const _RoundProgress({required this.fraction, required this.palette});
+  const _RoundProgress({
+    required this.fraction,
+    required this.palette,
+    this.isRest = false,
+  });
 
   final double fraction;
   final _Palette palette;
+  final bool isRest;
 
   @override
   Widget build(BuildContext context) {
+    final activeColor = isRest ? palette.restPrimary : palette.primary;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Stack(
@@ -379,7 +400,7 @@ class _RoundProgress extends StatelessWidget {
               height: 6,
               width: constraints.maxWidth * fraction,
               decoration: BoxDecoration(
-                color: palette.primary,
+                color: activeColor,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -402,6 +423,7 @@ class _TimerRing extends StatelessWidget {
     required this.total,
     required this.palette,
     required this.timerText,
+    this.isRest = false,
   });
 
   final double progress;
@@ -412,9 +434,11 @@ class _TimerRing extends StatelessWidget {
   final int total;
   final _Palette palette;
   final String timerText;
+  final bool isRest;
 
   @override
   Widget build(BuildContext context) {
+    final activeColor = isRest ? palette.restPrimary : palette.primary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -429,7 +453,7 @@ class _TimerRing extends StatelessWidget {
                   painter: _RingPainter(
                     progress: progress,
                     track: palette.outline,
-                    arc: palette.primary,
+                    arc: activeColor,
                   ),
                 ),
               ),
@@ -447,7 +471,7 @@ class _TimerRing extends StatelessWidget {
                     Text(
                       label,
                       style: TextStyle(
-                        color: palette.primary,
+                        color: activeColor,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 2,

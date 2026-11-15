@@ -1,5 +1,6 @@
 import 'package:combo_caller/core/router/app_router.dart';
 import 'package:combo_caller/core/theme/app_theme.dart';
+import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:combo_caller/features/stats/presentation/stats_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,7 @@ class ComboCallerApp extends ConsumerWidget {
       title: 'Combo Caller',
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: _router,
       builder: (context, child) => DecoratedBox(
         // Gradasi background tipis & soft di seluruh halaman.

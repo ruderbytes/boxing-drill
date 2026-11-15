@@ -62,10 +62,11 @@ class StatsPage extends ConsumerWidget {
               ('$targetPct%', 'Target'),
               ('${weekTotals.punches}', 'Pukulan'),
             ],
-            child: const SizedBox(height: 8),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: _Heatmap(stats: stats, scheme: scheme),
+            ),
           ),
-          const SizedBox(height: 8),
-          _Heatmap(stats: stats, scheme: scheme),
           const SizedBox(height: 16),
           _StatCard(
             icon: Icons.timer_outlined,
@@ -76,10 +77,11 @@ class StatsPage extends ConsumerWidget {
               ('${weekTotals.seconds ~/ 60}m', 'Total pekan ini'),
               ('$avgMinutes mnt', 'Rata-rata sesi'),
             ],
-            child: const SizedBox(height: 8),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: _WeeklyBars(week: week, scheme: scheme),
+            ),
           ),
-          const SizedBox(height: 8),
-          _WeeklyBars(week: week, scheme: scheme),
         ],
       ),
     );

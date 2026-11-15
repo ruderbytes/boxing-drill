@@ -29,6 +29,7 @@ class _SettingsForm extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(settingsProvider.notifier);
     final presets = ref.watch(presetsProvider).value ?? Preset.builtIns;
+    final themeMode = ref.watch(themeModeProvider);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -39,6 +40,23 @@ class _SettingsForm extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
+        // Tampilan: mode terang / gelap / ikut sistem.
+        _SectionCard(
+          title: 'Tampilan',
+          children: [
+            SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('Sistem')),
+                ButtonSegment(value: ThemeMode.light, label: Text('Terang')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Gelap')),
+              ],
+              selected: {themeMode},
+              onSelectionChanged: (mode) =>
+                  ref.read(themeModeProvider.notifier).setMode(mode.first),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         // Preset.
         _SectionCard(
           children: [
