@@ -31,111 +31,150 @@ class _SettingsForm extends ConsumerWidget {
     final presets = ref.watch(presetsProvider).value ?? Preset.builtIns;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       children: [
         Text('Pengaturan', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 16),
-        _SectionTitle('Preset'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Text(
+          'Sesuaikan drill, ritme, dan pelatih suara kamu.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        // Preset.
+        _SectionCard(
           children: [
-            for (final preset in presets)
-              InputChip(
-                label: Text(preset.name),
-                onPressed: () => notifier.applyPreset(preset),
-                onDeleted: preset.builtIn
-                    ? null
-                    : () => ref.read(presetsProvider.notifier).remove(preset.id),
-              ),
-            ActionChip(
-              avatar: const Icon(Icons.save_outlined, size: 18),
-              label: const Text('Simpan sebagai preset'),
-              onPressed: () => _savePreset(context, ref, settings),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final preset in presets)
+                  InputChip(
+                    label: Text(preset.name),
+                    onPressed: () => notifier.applyPreset(preset),
+                    onDeleted: preset.builtIn
+                        ? null
+                        : () => ref.read(presetsProvider.notifier).remove(preset.id),
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.save_outlined, size: 18),
+                  label: const Text('Simpan sebagai preset'),
+                  onPressed: () => _savePreset(context, ref, settings),
+                ),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        _SectionTitle('Waktu'),
-        _SliderTile(
-          label: 'Jumlah ronde',
-          valueText: '${settings.rounds}',
-          value: settings.rounds.toDouble(),
-          min: 1,
-          max: 20,
-          divisions: 19,
-          onChanged: (v) => notifier.change((s) => s.copyWith(rounds: v.round())),
-        ),
-        _SliderTile(
-          label: 'Durasi ronde',
-          valueText: '${settings.roundSeconds} detik',
-          value: settings.roundSeconds.toDouble(),
-          min: 30,
-          max: 600,
-          divisions: 57,
-          onChanged: (v) => notifier.change((s) => s.copyWith(roundSeconds: v.round())),
-        ),
-        _SliderTile(
-          label: 'Istirahat',
-          valueText: '${settings.restSeconds} detik',
-          value: settings.restSeconds.toDouble(),
-          min: 0,
-          max: 180,
-          divisions: 36,
-          onChanged: (v) => notifier.change((s) => s.copyWith(restSeconds: v.round())),
-        ),
-        _SectionTitle('Ritme'),
-        _SliderTile(
-          label: 'Jeda antar combo',
-          valueText: '${settings.comboPauseSeconds.toStringAsFixed(1)} detik',
-          value: settings.comboPauseSeconds,
-          min: 0.5,
-          max: 10,
-          divisions: 19,
-          onChanged: (v) => notifier.change((s) => s.copyWith(comboPauseSeconds: _round1(v))),
-        ),
-        _SliderTile(
-          label: 'Jeda antar pukulan',
-          valueText: '${settings.punchGapSeconds.toStringAsFixed(1)} detik',
-          value: settings.punchGapSeconds,
-          min: 0.2,
-          max: 2,
-          divisions: 18,
-          onChanged: (v) => notifier.change((s) => s.copyWith(punchGapSeconds: _round1(v))),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Acak urutan combo'),
-          value: settings.shuffle,
-          onChanged: (v) => notifier.change((s) => s.copyWith(shuffle: v)),
-        ),
-        _SectionTitle('Suara'),
-        _SliderTile(
-          label: 'Kecepatan suara',
-          valueText: '${settings.speechRate.toStringAsFixed(1)}x',
-          value: settings.speechRate,
-          min: 0.7,
-          max: 1.8,
-          divisions: 11,
-          onChanged: (v) => notifier.change((s) => s.copyWith(speechRate: _round1(v))),
-        ),
-        const SizedBox(height: 8),
-        SegmentedButton<VoiceLanguage>(
-          segments: const [
-            ButtonSegment(value: VoiceLanguage.english, label: Text('English')),
-            ButtonSegment(value: VoiceLanguage.indonesian, label: Text('Indonesia')),
+        const SizedBox(height: 10),
+        // Waktu & Ritme.
+        _SectionCard(
+          title: 'Waktu & Ritme',
+          children: [
+            _SliderTile(
+              label: 'Jumlah ronde',
+              valueText: '${settings.rounds}',
+              value: settings.rounds.toDouble(),
+              min: 1,
+              max: 20,
+              divisions: 19,
+              onChanged: (v) => notifier.change((s) => s.copyWith(rounds: v.round())),
+            ),
+            _SliderTile(
+              label: 'Durasi ronde',
+              valueText: '${settings.roundSeconds} detik',
+              value: settings.roundSeconds.toDouble(),
+              min: 30,
+              max: 600,
+              divisions: 57,
+              onChanged: (v) => notifier.change((s) => s.copyWith(roundSeconds: v.round())),
+            ),
+            _SliderTile(
+              label: 'Istirahat',
+              valueText: '${settings.restSeconds} detik',
+              value: settings.restSeconds.toDouble(),
+              min: 0,
+              max: 180,
+              divisions: 36,
+              onChanged: (v) => notifier.change((s) => s.copyWith(restSeconds: v.round())),
+            ),
+            _SliderTile(
+              label: 'Jeda antar combo',
+              valueText: '${settings.comboPauseSeconds.toStringAsFixed(1)} detik',
+              value: settings.comboPauseSeconds,
+              min: 0.5,
+              max: 10,
+              divisions: 19,
+              onChanged: (v) => notifier.change((s) => s.copyWith(comboPauseSeconds: _round1(v))),
+            ),
+            _SliderTile(
+              label: 'Jeda antar pukulan',
+              valueText: '${settings.punchGapSeconds.toStringAsFixed(1)} detik',
+              value: settings.punchGapSeconds,
+              min: 0.2,
+              max: 2,
+              divisions: 18,
+              onChanged: (v) => notifier.change((s) => s.copyWith(punchGapSeconds: _round1(v))),
+            ),
+            // Switch dengan deskripsi, dalam kartu tersendiri.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Acak urutan combo'),
+                        Text(
+                          'Urutan pukulan diacak setiap ronde biar refleks.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: settings.shuffle,
+                    onChanged: (v) => notifier.change((s) => s.copyWith(shuffle: v)),
+                  ),
+                ],
+              ),
+            ),
           ],
-          selected: {settings.voiceLanguage},
-          onSelectionChanged: (v) => notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
         ),
-        _SectionTitle('Kuda-kuda'),
-        SegmentedButton<Stance>(
-          segments: const [
-            ButtonSegment(value: Stance.orthodox, label: Text('Orthodox')),
-            ButtonSegment(value: Stance.southpaw, label: Text('Southpaw')),
+        const SizedBox(height: 10),
+        // Suara & Kuda-kuda.
+        _SectionCard(
+          title: 'Suara & Kuda-kuda',
+          children: [
+            _SliderTile(
+              label: 'Kecepatan suara',
+              valueText: '${settings.speechRate.toStringAsFixed(1)}x',
+              value: settings.speechRate,
+              min: 0.7,
+              max: 1.8,
+              divisions: 11,
+              onChanged: (v) => notifier.change((s) => s.copyWith(speechRate: _round1(v))),
+            ),
+            SegmentedButton<VoiceLanguage>(
+              segments: const [
+                ButtonSegment(value: VoiceLanguage.english, label: Text('English')),
+                ButtonSegment(value: VoiceLanguage.indonesian, label: Text('Indonesia')),
+              ],
+              selected: {settings.voiceLanguage},
+              onSelectionChanged: (v) => notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
+            ),
+            const _SectionLabel('Kuda-kuda'),
+            SegmentedButton<Stance>(
+              segments: const [
+                ButtonSegment(value: Stance.orthodox, label: Text('Orthodox')),
+                ButtonSegment(value: Stance.southpaw, label: Text('Southpaw')),
+              ],
+              selected: {settings.stance},
+              onSelectionChanged: (v) => notifier.change((s) => s.copyWith(stance: v.first)),
+            ),
           ],
-          selected: {settings.stance},
-          onSelectionChanged: (v) => notifier.change((s) => s.copyWith(stance: v.first)),
         ),
         const SizedBox(height: 24),
       ],
@@ -152,6 +191,54 @@ class _SettingsForm extends ConsumerWidget {
     if (name == null || name.isEmpty) return;
     await ref.read(presetsProvider.notifier).saveFrom(current, name);
   }
+}
+
+/// Kartu section bergaya canvas: permukaan membulat berisi kontrol-kontrol.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.children, this.title});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 4, top: 2),
+              child: _SectionLabel(title!),
+            ),
+            const SizedBox(height: 8),
+          ],
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+      );
 }
 
 class _PresetNameDialog extends StatefulWidget {
@@ -185,24 +272,6 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
             child: const Text('Simpan'),
           ),
         ],
-      );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 4),
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
-        ),
       );
 }
 

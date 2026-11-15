@@ -1,8 +1,13 @@
 import 'dart:convert';
 
+import 'package:combo_caller/core/providers.dart';
+import 'package:combo_caller/features/combos/domain/entities/combo.dart';
+import 'package:combo_caller/features/combos/presentation/combo_providers.dart';
+import 'package:combo_caller/features/drill/domain/entities/drill_state.dart';
+import 'package:combo_caller/features/drill/presentation/drill_controller.dart';
+import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Statistik latihan untuk satu hari.
 @immutable
@@ -44,11 +49,6 @@ class DayStat {
 String _dayKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-DateTime _fromKey(String key) {
-  final parts = key.split('-');
-  return DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
-}
-
 /// Catatan statistik harian; kunci adalah `yyyy-MM-dd`.
 final dailyStatsProvider =
     NotifierProvider<DailyStatsNotifier, Map<String, DayStat>>(DailyStatsNotifier.new);
@@ -63,10 +63,10 @@ class DailyStatsNotifier extends Notifier<Map<String, DayStat>> {
     if (raw == null) return {};
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      return {
+      return Map<String, DayStat>.fromEntries([
         for (final entry in decoded.entries)
-          entry.key: DayStat.fromJson(entry.value as Map<String, dynamic>),
-      };
+          MapEntry(entry.key, DayStat.fromJson(entry.value as Map<String, dynamic>)),
+      ]);
     } on Object {
       return {};
     }
@@ -110,3 +110,113 @@ class DailyStatsNotifier extends Notifier<Map<String, DayStat>> {
 DayStat totalsFor(Iterable<(DateTime, DayStat)> entries) => entries
     .map((e) => e.$2)
     .fold(const DayStat(), (a, b) => a + b);
+
+/// Akumulator statistik satu sesi drill.
+///
+/// Menghitung transisi fase (work → rest → work …) secara progresif, dan
+/// mencatat porsi yang sudah dikerjakan bila sesi dihentikan di tengah ronde.
+class SessionAccumulator {
+  int _rounds = 0;
+  int _seconds = 0;
+  double _punches = 0;
+
+  bool get _empty => _rounds == 0 && _seconds == 0 && _punches == 0;
+
+  void reset() {
+    _rounds = 0;
+    _seconds = 0;
+    _punches = 0;
+  }
+
+  /// Dipanggil untuk setiap perubahan state drill.
+  void addTransition(
+    DrillState? prev,
+    DrillState next, {
+    required int roundSeconds,
+    required int restSeconds,
+    required double avgPunches,
+  }) {
+    if (prev == null) return;
+    final wasActive = prev.isActive;
+    final isActive = next.isActive;
+
+    // Mulai sesi baru: pastikan akumulator bersih.
+    if (!wasActive && isActive) {
+      reset();
+      return;
+    }
+
+    if (wasActive) {
+      switch ((prev.phase, next.phase)) {
+        case (DrillPhase.work, DrillPhase.rest):
+        case (DrillPhase.work, DrillPhase.finished):
+          // Satu ronde penuh selesai.
+          _rounds += 1;
+          _seconds += roundSeconds;
+          _punches += avgPunches;
+        case (DrillPhase.rest, DrillPhase.work):
+        case (DrillPhase.rest, DrillPhase.finished):
+          _seconds += restSeconds;
+        case (DrillPhase.work, DrillPhase.idle):
+          // Dihentikan di tengah ronde: catat porsi yang sudah dikerjakan.
+          if (roundSeconds > 0) {
+            final elapsed = (roundSeconds - prev.remaining.inSeconds).clamp(0, roundSeconds);
+            _seconds += elapsed;
+            _punches += avgPunches * elapsed / roundSeconds;
+          }
+        case (DrillPhase.rest, DrillPhase.idle):
+          if (restSeconds > 0) {
+            _seconds += (restSeconds - prev.remaining.inSeconds).clamp(0, restSeconds);
+          }
+        default:
+          break;
+      }
+      return;
+    }
+  }
+
+  /// Kembalikan total sesi dan kosongkan akumulator.
+  (int, int, int) flush() {
+    if (_empty) return (0, 0, 0);
+    final result = (_rounds, _seconds, _punches.round());
+    reset();
+    return result;
+  }
+}
+
+/// Perekam sesi latihan: mendengarkan state drill lalu mencatat statistiknya.
+/// Harus di-watch dari root app agar tetap aktif dari tab mana pun user
+/// menyelesaikan atau menghentikan latihan.
+final statsRecorderProvider = Provider<void>((ref) {
+  final accumulator = SessionAccumulator();
+
+  void flush() {
+    final (rounds, seconds, punches) = accumulator.flush();
+    if (rounds == 0 && seconds == 0 && punches == 0) return;
+    ref.read(dailyStatsProvider.notifier).logSession(
+          rounds: rounds,
+          seconds: seconds,
+          punches: punches,
+        );
+  }
+
+  ref.listen(drillControllerProvider, (prev, next) {
+    final settings = ref.read(settingsProvider).value;
+    final combos = ref.read(comboListProvider).value ?? const <Combo>[];
+    final active = combos.where((c) => c.enabled).toList();
+    final avgPunches = active.isEmpty
+        ? 0.0
+        : active.map((c) => c.punches.length).reduce((a, b) => a + b) / active.length;
+
+    accumulator.addTransition(
+      prev,
+      next,
+      roundSeconds: settings?.roundSeconds ?? 0,
+      restSeconds: settings?.restSeconds ?? 0,
+      avgPunches: avgPunches,
+    );
+
+    // Flush saat sesi tuntas atau dihentikan (kembali ke idle).
+    if (!next.isActive) flush();
+  });
+});
