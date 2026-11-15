@@ -1,43 +1,18 @@
+import 'package:combo_caller/core/router/app_router.dart';
 import 'package:combo_caller/features/combos/domain/entities/combo.dart';
-import 'package:combo_caller/features/combos/domain/usecases/add_combo.dart';
 import 'package:combo_caller/features/combos/presentation/combo_providers.dart';
 import 'package:combo_caller/features/drill/domain/entities/voice_cue.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-class CombosPage extends ConsumerStatefulWidget {
+class CombosPage extends ConsumerWidget {
   const CombosPage({super.key});
 
   @override
-  ConsumerState<CombosPage> createState() => _CombosPageState();
-}
-
-class _CombosPageState extends ConsumerState<CombosPage> {
-  final _input = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _input.dispose();
-    super.dispose();
-  }
-
-  Future<void> _add() async {
-    try {
-      await ref.read(comboListProvider.notifier).add(_input.text);
-      if (!mounted) return;
-      _input.clear();
-      setState(() => _error = null);
-    } on InvalidComboException {
-      if (!mounted) return;
-      setState(() => _error = 'Pakai angka 1-6, atau S, R, B. Contoh: 1-1-2');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final combos = ref.watch(comboListProvider);
     final stance = ref.watch(settingsProvider).value?.stance ?? Stance.orthodox;
 
@@ -48,30 +23,10 @@ class _CombosPageState extends ConsumerState<CombosPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Combo', style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    decoration: InputDecoration(
-                      labelText: 'Urutan combo',
-                      hintText: 'Contoh: 1-1-2',
-                      errorText: _error,
-                      border: const OutlineInputBorder(),
-                    ),
-                    textCapitalization: TextCapitalization.characters,
-                    onSubmitted: (_) => _add(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: _add, child: const Text('Tambah')),
-              ],
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
-              '1 jab, 2 cross, 3 hook depan, 4 hook belakang, 5 uppercut depan, '
-              '6 uppercut belakang. S slip, R roll, B block.',
+              'Susun urutan pukulan untuk dipanggil pelatih suara. '
+              'Aktifkan combo yang mau dipakai latihan.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -80,6 +35,19 @@ class _CombosPageState extends ConsumerState<CombosPage> {
                 data: (list) => _ComboList(combos: list, stance: stance),
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, _) => Center(child: Text('Gagal memuat combo: $error')),
+              ),
+            ),
+            // Pembuka Combo Builder (full screen).
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.comboNew),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text('TAMBAH COMBO'),
               ),
             ),
           ],
@@ -98,6 +66,11 @@ class _ComboList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(comboListProvider.notifier);
+    if (combos.isEmpty) {
+      return Center(
+        child: Text('Belum ada combo.', style: Theme.of(context).textTheme.bodyMedium),
+      );
+    }
     return ListView.separated(
       itemCount: combos.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
@@ -117,7 +90,7 @@ class _ComboList extends ConsumerWidget {
             value: combo.enabled,
             onChanged: (value) => notifier.toggle(combo.id, enabled: value),
             title: Text(
-              combo.label,
+              combo.displayName,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             subtitle: Text(combo.punches.map((p) => VoiceCue.of(p, stance).text).join(' - ')),

@@ -1,4 +1,5 @@
 import 'package:combo_caller/features/combos/presentation/combos_page.dart';
+import 'package:combo_caller/features/combos/presentation/combo_builder_page.dart';
 import 'package:combo_caller/features/drill/presentation/drill_page.dart';
 import 'package:combo_caller/features/settings/presentation/settings_page.dart';
 import 'package:flutter/material.dart';
@@ -7,11 +8,14 @@ import 'package:go_router/go_router.dart';
 abstract final class AppRoutes {
   static const drill = '/';
   static const combos = '/combos';
+  static const comboNew = '/combos/new';
   static const settings = '/settings';
 }
 
 GoRouter buildRouter() => GoRouter(
       routes: [
+        // Full screen di luar shell: builder combo tanpa bottom nav.
+        GoRoute(path: AppRoutes.comboNew, builder: (_, __) => const ComboBuilderPage()),
         ShellRoute(
           builder: (context, state, child) => _HomeShell(path: state.uri.path, child: child),
           routes: [

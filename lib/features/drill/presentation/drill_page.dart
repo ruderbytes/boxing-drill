@@ -1,4 +1,5 @@
-import 'package:combo_caller/features/combos/domain/entities/combo.dart';
+import 'dart:math' as math;
+
 import 'package:combo_caller/features/drill/domain/entities/drill_state.dart';
 import 'package:combo_caller/features/drill/domain/entities/voice_cue.dart';
 import 'package:combo_caller/features/drill/domain/usecases/start_drill.dart';
@@ -8,6 +9,47 @@ import 'package:combo_caller/features/settings/presentation/settings_providers.d
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Palet Drill Screen, mengikuti desain di canvas (boxingdrill.pen).
+class _Palette {
+  const _Palette({
+    required this.primary,
+    required this.onPrimary,
+    required this.bg,
+    required this.surface,
+    required this.ink,
+    required this.inkDim,
+    required this.outline,
+  });
+
+  final Color primary;
+  final Color onPrimary;
+  final Color bg;
+  final Color surface;
+  final Color ink;
+  final Color inkDim;
+  final Color outline;
+
+  static _Palette of(Brightness brightness) => brightness == Brightness.light
+      ? const _Palette(
+          primary: Color(0xFFD00000),
+          onPrimary: Colors.white,
+          bg: Color(0xFFEEF1F5),
+          surface: Colors.white,
+          ink: Color(0xFF16202B),
+          inkDim: Color(0xFF64748B),
+          outline: Color(0xFFD3DAE3),
+        )
+      : const _Palette(
+          primary: Color(0xFFFF4B4B),
+          onPrimary: Color(0xFF2B0505),
+          bg: Color(0xFF0E0F11),
+          surface: Color(0xFF1B1E22),
+          ink: Color(0xFFF3F4F6),
+          inkDim: Color(0xFF9BA1A8),
+          outline: Color(0xFF2A2E33),
+        );
+}
+
 class DrillPage extends ConsumerWidget {
   const DrillPage({super.key});
 
@@ -16,43 +58,72 @@ class DrillPage extends ConsumerWidget {
     final drill = ref.watch(drillControllerProvider);
     final settings = ref.watch(settingsProvider).value ?? const DrillSettings();
     final controller = ref.read(drillControllerProvider.notifier);
-    final theme = Theme.of(context);
+    final palette = _Palette.of(Theme.of(context).brightness);
 
-    final clock = drill.phase == DrillPhase.idle
+    final phaseSeconds = switch (drill.phase) {
+      DrillPhase.work => settings.roundSeconds,
+      DrillPhase.rest => settings.restSeconds,
+      _ => 0,
+    };
+    final remaining = drill.phase == DrillPhase.idle
         ? Duration(seconds: settings.roundSeconds)
         : drill.remaining;
+    final elapsedFraction = phaseSeconds <= 0
+        ? 0.0
+        : (phaseSeconds - remaining.inMilliseconds / 1000).clamp(0.0, phaseSeconds) /
+            phaseSeconds;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Text(_title(drill), style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(
-              formatClock(clock),
-              style: theme.textTheme.displayLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Expanded(
-              child: Center(
-                child: _ComboTiles(
-                  combo: drill.combo,
-                  activeIndex: drill.activeIndex,
-                  stance: settings.stance,
+    return ColoredBox(
+      color: palette.bg,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _title(drill),
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
                 ),
               ),
-            ),
-            _Controls(
-              drill: drill,
-              onStart: () => _start(context, controller),
-              onPauseResume: drill.paused ? controller.resume : controller.pause,
-              onStop: controller.stop,
-            ),
-          ],
+              const SizedBox(height: 16),
+              // Progress bar ronde saat sedang aktif.
+              if (drill.isActive && !drill.paused)
+                _RoundProgress(fraction: elapsedFraction, palette: palette),
+              Expanded(
+                child: Center(
+                  child: switch (drill.phase) {
+                    DrillPhase.idle => _BigTimer(
+                        text: formatClock(remaining),
+                        palette: palette,
+                      ),
+                    DrillPhase.finished => const SizedBox.shrink(),
+                    _ => _TimerRing(
+                        progress: elapsedFraction,
+                        label: _ringLabel(drill),
+                        code: _ringCode(drill),
+                        name: _ringName(drill, settings),
+                        step: drill.activeIndex + 1,
+                        total: drill.combo?.punches.length ?? 0,
+                        palette: palette,
+                        timerText: formatClock(remaining),
+                      ),
+                  },
+                ),
+              ),
+              _Controls(
+                drill: drill,
+                palette: palette,
+                onStart: () => _start(context, controller),
+                onPauseResume: drill.paused ? controller.resume : controller.pause,
+                onStop: controller.stop,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -76,6 +147,36 @@ class DrillPage extends ConsumerWidget {
       DrillPhase.finished => 'Selesai',
     };
   }
+
+  /// Label kecil di dalam lingkaran.
+  static String _ringLabel(DrillState s) {
+    if (s.paused) return 'DIJEDA';
+    if (s.phase == DrillPhase.rest) return 'COMBO BERIKUTNYA';
+    return 'PUKULAN ${s.activeIndex + 1} DARI ${s.combo?.punches.length ?? 0}';
+  }
+
+  /// Kode pukulan di dalam lingkaran.
+  ///
+  /// Saat work: satu pukulan saja, mengikuti yang sedang disebut voice.
+  /// Saat rest: preview seluruh combo berikutnya.
+  static String _ringCode(DrillState s) {
+    final combo = s.combo;
+    if (combo == null) return '';
+    if (s.phase == DrillPhase.rest) return combo.label;
+    final index = s.activeIndex.clamp(0, combo.punches.length - 1);
+    return combo.punches[index].code;
+  }
+
+  /// Nama pukulan di dalam lingkaran.
+  static String _ringName(DrillState s, DrillSettings settings) {
+    final combo = s.combo;
+    if (combo == null) return '';
+    if (s.phase == DrillPhase.rest) {
+      return combo.punches.map((p) => VoiceCue.of(p, settings.stance).text).join(' · ');
+    }
+    final index = s.activeIndex.clamp(0, combo.punches.length - 1);
+    return VoiceCue.of(combo.punches[index], settings.stance).text;
+  }
 }
 
 String formatClock(Duration d) {
@@ -84,117 +185,309 @@ String formatClock(Duration d) {
   return '${totalSeconds ~/ 60}:$seconds';
 }
 
-class _ComboTiles extends StatelessWidget {
-  const _ComboTiles({required this.combo, required this.activeIndex, required this.stance});
+/// Progress bar tipis di bawah judul: [Done merah] + [Left outline].
+class _RoundProgress extends StatelessWidget {
+  const _RoundProgress({required this.fraction, required this.palette});
 
-  final Combo? combo;
-  final int activeIndex;
-  final Stance stance;
+  final double fraction;
+  final _Palette palette;
 
   @override
   Widget build(BuildContext context) {
-    final combo = this.combo;
-    if (combo == null) return const SizedBox.shrink();
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 10,
-      runSpacing: 10,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Stack(
+          children: [
+            Container(
+              height: 6,
+              decoration: BoxDecoration(
+                color: palette.outline,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            Container(
+              height: 6,
+              width: constraints.maxWidth * fraction,
+              decoration: BoxDecoration(
+                color: palette.primary,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Lingkaran ring progress dengan instruksi pukulan di tengah,
+/// dan timer ronde di bawahnya.
+class _TimerRing extends StatelessWidget {
+  const _TimerRing({
+    required this.progress,
+    required this.label,
+    required this.code,
+    required this.name,
+    required this.step,
+    required this.total,
+    required this.palette,
+    required this.timerText,
+  });
+
+  final double progress;
+  final String label;
+  final String code;
+  final String name;
+  final int step;
+  final int total;
+  final _Palette palette;
+  final String timerText;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (i, punch) in combo.punches.indexed)
-          _PunchTile(
-            code: punch.code,
-            label: VoiceCue.of(punch, stance).text,
-            active: i == activeIndex,
+        SizedBox(
+          width: 280,
+          height: 280,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _RingPainter(
+                    progress: progress,
+                    track: palette.outline,
+                    arc: palette.primary,
+                  ),
+                ),
+              ),
+              Container(
+                width: 256,
+                height: 256,
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  shape: BoxShape.circle,
+                ),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: palette.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    // Kode pukulan: satu angka saat voice memanggil,
+                    // atau seluruh combo saat preview istirahat.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        code,
+                        style: TextStyle(
+                          color: palette.ink,
+                          fontSize: code.length <= 2 ? 96 : 52,
+                          fontWeight: FontWeight.w800,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      name,
+                      style: TextStyle(color: palette.inkDim, fontSize: 13),
+                      textAlign: TextAlign.center,
+                    ),
+                    // Titik urutan pukulan, hanya saat drill berjalan.
+                    if (total > 0 && step > 0) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 1; i <= total; i++)
+                            Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: i <= step ? 10 : 8,
+                              height: i <= step ? 10 : 8,
+                              decoration: BoxDecoration(
+                                color: i <= step ? palette.primary : palette.outline,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          timerText,
+          style: TextStyle(
+            color: palette.ink,
+            fontSize: 44,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
       ],
     );
   }
 }
 
-class _PunchTile extends StatelessWidget {
-  const _PunchTile({required this.code, required this.label, required this.active});
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.progress, required this.track, required this.arc});
 
-  final String code;
-  final String label;
-  final bool active;
+  final double progress;
+  final Color track;
+  final Color arc;
+
+  static const _strokeWidth = 9.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _strokeWidth;
+    final radius = size.shortestSide / 2 - _strokeWidth / 2;
+    final center = Offset(size.width / 2, size.height / 2);
+
+    stroke.color = track;
+    canvas.drawCircle(center, radius, stroke);
+
+    stroke.color = arc;
+    stroke.strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.0, 1.0),
+      false,
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.arc != arc || oldDelegate.track != track;
+}
+
+/// Timer besar untuk layar idle.
+class _BigTimer extends StatelessWidget {
+  const _BigTimer({required this.text, required this.palette});
+
+  final String text;
+  final _Palette palette;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final foreground = active ? scheme.onPrimary : scheme.onSurface;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 80),
-      width: 92,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: active ? scheme.primary : Colors.transparent,
-        border: Border.all(color: active ? scheme.primary : scheme.outline, width: 2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Text(
-            code,
-            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w800,
-                ),
-          ),
-          Text(label, style: TextStyle(color: foreground), textAlign: TextAlign.center),
-        ],
+    return Text(
+      text,
+      style: TextStyle(
+        color: palette.ink,
+        fontSize: 72,
+        fontWeight: FontWeight.w800,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
   }
 }
 
+/// Tombol aksi berbentuk pill (radius penuh) seperti desain.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.drill,
+    required this.palette,
     required this.onStart,
     required this.onPauseResume,
     required this.onStop,
   });
 
   final DrillState drill;
+  final _Palette palette;
   final VoidCallback onStart;
   final VoidCallback onPauseResume;
   final VoidCallback onStop;
 
-  static const _size = Size(0, 60);
+  static const _size = Size(0, 56);
+  static const _shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(999)));
 
   @override
   Widget build(BuildContext context) {
+    if (drill.phase == DrillPhase.finished) {
+      return _pill(
+        context,
+        onPressed: onStart,
+        background: palette.primary,
+        foreground: palette.onPrimary,
+        icon: Icons.refresh,
+        label: 'MULAI LAGI',
+      );
+    }
     if (!drill.isActive) {
-      return SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          onPressed: onStart,
-          style: FilledButton.styleFrom(minimumSize: _size),
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('MULAI'),
-        ),
+      return _pill(
+        context,
+        onPressed: onStart,
+        background: palette.primary,
+        foreground: palette.onPrimary,
+        icon: Icons.play_arrow,
+        label: 'MULAI',
       );
     }
     return Row(
       children: [
         Expanded(
-          child: FilledButton.tonalIcon(
+          child: _pill(
+            context,
             onPressed: onPauseResume,
-            style: FilledButton.styleFrom(minimumSize: _size),
-            icon: Icon(drill.paused ? Icons.play_arrow : Icons.pause),
-            label: Text(drill.paused ? 'LANJUT' : 'JEDA'),
+            background: palette.surface,
+            foreground: palette.ink,
+            icon: drill.paused ? Icons.play_arrow : Icons.pause,
+            label: drill.paused ? 'LANJUT' : 'JEDA',
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: FilledButton.icon(
+          child: _pill(
+            context,
             onPressed: onStop,
-            style: FilledButton.styleFrom(minimumSize: _size),
-            icon: const Icon(Icons.stop),
-            label: const Text('BERHENTI'),
+            background: palette.primary,
+            foreground: palette.onPrimary,
+            icon: Icons.stop,
+            label: 'BERHENTI',
           ),
         ),
       ],
+    );
+  }
+
+  Widget _pill(
+    BuildContext context, {
+    required VoidCallback onPressed,
+    required Color background,
+    required Color foreground,
+    required IconData icon,
+    required String label,
+  }) {
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: _size,
+        shape: _shape,
+        backgroundColor: background,
+        foregroundColor: foreground,
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.3),
+      ),
+      icon: Icon(icon, size: 22),
+      label: Text(label),
     );
   }
 }

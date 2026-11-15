@@ -10,8 +10,8 @@ class ComboListNotifier extends AsyncNotifier<List<Combo>> {
   @override
   Future<List<Combo>> build() => ref.watch(comboRepositoryProvider).load();
 
-  /// Melempar [InvalidComboException] bila format salah.
-  Future<void> add(String input) async {
+  /// Melempar [InvalidComboException] bila tidak ada gerakan dipilih.
+  Future<void> add(ComboInput input) async {
     final current = await future;
     final addCombo = AddCombo(ref.read(comboRepositoryProvider));
     state = AsyncData(await addCombo(current, input));

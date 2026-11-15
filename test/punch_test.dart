@@ -21,6 +21,18 @@ void main() {
       expect(Punch.parseSequence('112'), Punch.parseSequence('1 1 2'));
     });
 
+    test('parses two-letter codes and mixed categories', () {
+      expect(Punch.parseSequence('1-2-S-PB-F'), [
+        Punch.jab,
+        Punch.cross,
+        Punch.slip,
+        Punch.pullBack,
+        Punch.forward,
+      ]);
+      expect(Punch.shoulderRoll.category, MovementCategory.defense);
+      expect(Punch.shuffle.category, MovementCategory.footwork);
+    });
+
     test('rejects unknown codes and empty input', () {
       expect(Punch.parseSequence('1-9'), isNull);
       expect(Punch.parseSequence('  '), isNull);

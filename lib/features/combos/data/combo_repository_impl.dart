@@ -5,6 +5,14 @@ import 'package:combo_caller/features/combos/domain/entities/punch.dart';
 import 'package:combo_caller/features/combos/domain/repositories/combo_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Difficulty? _decodeDifficulty(Object? raw) {
+  if (raw is! String) return null;
+  for (final d in Difficulty.values) {
+    if (d.name == raw) return d;
+  }
+  return null;
+}
+
 class SharedPrefsComboRepository implements ComboRepository {
   SharedPrefsComboRepository(this._prefs);
 
@@ -36,8 +44,14 @@ class SharedPrefsComboRepository implements ComboRepository {
           Combo(id: 'seed-$index', punches: Punch.parseSequence(seq)!),
       ];
 
-  Map<String, Object> _encode(Combo c) =>
-      {'id': c.id, 'seq': c.label, 'enabled': c.enabled};
+  Map<String, Object> _encode(Combo c) => {
+        'id': c.id,
+        'seq': c.label,
+        'enabled': c.enabled,
+        if (c.name != null) 'name': c.name!,
+        if (c.description != null) 'description': c.description!,
+        if (c.difficulty != null) 'difficulty': c.difficulty!.name,
+      };
 
   Combo _decode(Map<String, dynamic> json) {
     final punches = Punch.parseSequence(json['seq'] as String);
@@ -46,6 +60,9 @@ class SharedPrefsComboRepository implements ComboRepository {
       id: json['id'] as String,
       punches: punches,
       enabled: json['enabled'] as bool? ?? true,
+      name: json['name'] as String?,
+      description: json['description'] as String?,
+      difficulty: _decodeDifficulty(json['difficulty']),
     );
   }
 }
