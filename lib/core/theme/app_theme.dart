@@ -7,6 +7,26 @@ abstract final class AppTheme {
   static const _primaryLight = Color(0xFFD00000);
   static const _primaryDark = Color(0xFFFF4B4B);
 
+  /// Background dasar sesuai canvas.
+  static const _bgLight = Color(0xFFEEF1F5);
+  static const _bgDark = Color(0xFF0E0F11);
+
+  /// Gradasi background tipis & soft: glow hangat dari pojok kiri atas,
+  /// memudar ke warna dasar (mengikuti desain canvas).
+  static Gradient backgroundGradient(Brightness brightness) => brightness == Brightness.light
+      ? const RadialGradient(
+          center: Alignment(-0.7, -1.1),
+          radius: 1.5,
+          colors: [Color(0xFFFAE7E5), _bgLight],
+          stops: [0, 0.7],
+        )
+      : const RadialGradient(
+          center: Alignment(-0.7, -1.1),
+          radius: 1.5,
+          colors: [Color(0xFF31171A), _bgDark],
+          stops: [0, 0.7],
+        );
+
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
@@ -19,6 +39,8 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      // Transparan: gradasi global dipasang di root app (app.dart).
+      scaffoldBackgroundColor: Colors.transparent,
       cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(

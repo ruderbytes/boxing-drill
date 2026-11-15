@@ -18,6 +18,13 @@ class ComboCallerApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       routerConfig: _router,
+      builder: (context, child) => DecoratedBox(
+        // Gradasi background tipis & soft di seluruh halaman.
+        decoration: BoxDecoration(gradient: AppTheme.backgroundGradient(
+          Theme.of(context).brightness,
+        )),
+        child: child,
+      ),
     );
   }
 }

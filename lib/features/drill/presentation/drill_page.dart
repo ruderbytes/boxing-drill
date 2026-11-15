@@ -1,13 +1,18 @@
 import 'dart:math' as math;
 
+import 'package:combo_caller/core/router/app_router.dart';
+import 'package:combo_caller/features/combos/domain/entities/combo.dart';
+import 'package:combo_caller/features/combos/presentation/combo_providers.dart';
 import 'package:combo_caller/features/drill/domain/entities/drill_state.dart';
 import 'package:combo_caller/features/drill/domain/entities/voice_cue.dart';
 import 'package:combo_caller/features/drill/domain/usecases/start_drill.dart';
 import 'package:combo_caller/features/drill/presentation/drill_controller.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
+import 'package:combo_caller/features/stats/presentation/stats_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Palet Drill Screen, mengikuti desain di canvas (boxingdrill.pen).
 class _Palette {
@@ -68,15 +73,23 @@ class DrillPage extends ConsumerWidget {
     final remaining = drill.phase == DrillPhase.idle
         ? Duration(seconds: settings.roundSeconds)
         : drill.remaining;
+
+    // Estimasi ringkasan sesi untuk layar selesai.
+    final combos = ref.watch(comboListProvider).value ?? const <Combo>[];
+    final activeCombos = combos.where((c) => c.enabled).toList();
+    final avgPunches = activeCombos.isEmpty
+        ? 0.0
+        : activeCombos.map((c) => c.punches.length).reduce((a, b) => a + b) /
+            activeCombos.length;
+    final punchesEstimate = (drill.totalRounds * avgPunches).round();
+    final streak = streakDays(ref.watch(dailyStatsProvider));
     final elapsedFraction = phaseSeconds <= 0
         ? 0.0
         : (phaseSeconds - remaining.inMilliseconds / 1000).clamp(0.0, phaseSeconds) /
             phaseSeconds;
 
-    return ColoredBox(
-      color: palette.bg,
-      child: SafeArea(
-        child: Padding(
+    return SafeArea(
+      child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -95,25 +108,35 @@ class DrillPage extends ConsumerWidget {
               if (drill.isActive && !drill.paused)
                 _RoundProgress(fraction: elapsedFraction, palette: palette),
               Expanded(
-                child: Center(
-                  child: switch (drill.phase) {
-                    DrillPhase.idle => _BigTimer(
-                        text: formatClock(remaining),
-                        palette: palette,
+                child: switch (drill.phase) {
+                  DrillPhase.finished => _FinishedSummary(
+                      rounds: drill.totalRounds,
+                      durationText: formatClock(
+                        Duration(seconds: drill.totalRounds * settings.roundSeconds),
                       ),
-                    DrillPhase.finished => const SizedBox.shrink(),
-                    _ => _TimerRing(
-                        progress: elapsedFraction,
-                        label: _ringLabel(drill),
-                        code: _ringCode(drill),
-                        name: _ringName(drill, settings),
-                        step: drill.activeIndex + 1,
-                        total: drill.combo?.punches.length ?? 0,
-                        palette: palette,
-                        timerText: formatClock(remaining),
-                      ),
-                  },
-                ),
+                      punches: punchesEstimate,
+                      streak: streak,
+                      palette: palette,
+                    ),
+                  _ => Center(
+                      child: switch (drill.phase) {
+                        DrillPhase.idle => _BigTimer(
+                            text: formatClock(remaining),
+                            palette: palette,
+                          ),
+                        _ => _TimerRing(
+                            progress: elapsedFraction,
+                            label: _ringLabel(drill),
+                            code: _ringCode(drill),
+                            name: _ringName(drill, settings),
+                            step: drill.activeIndex + 1,
+                            total: drill.combo?.punches.length ?? 0,
+                            palette: palette,
+                            timerText: formatClock(remaining),
+                          ),
+                      },
+                    ),
+                },
               ),
               _Controls(
                 drill: drill,
@@ -121,12 +144,12 @@ class DrillPage extends ConsumerWidget {
                 onStart: () => _start(context, controller),
                 onPauseResume: drill.paused ? controller.resume : controller.pause,
                 onStop: controller.stop,
+                onShowStats: () => context.push(AppRoutes.stats),
               ),
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 
   Future<void> _start(BuildContext context, DrillController controller) async {
@@ -183,6 +206,153 @@ String formatClock(Duration d) {
   final totalSeconds = (d.inMilliseconds / 1000).ceil();
   final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
   return '${totalSeconds ~/ 60}:$seconds';
+}
+
+/// Layar ringkasan ketika latihan selesai (mengikuti desain canvas).
+class _FinishedSummary extends StatelessWidget {
+  const _FinishedSummary({
+    required this.rounds,
+    required this.durationText,
+    required this.punches,
+    required this.streak,
+    required this.palette,
+  });
+
+  final int rounds;
+  final String durationText;
+  final int punches;
+  final int streak;
+  final _Palette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Center(
+          child: SizedBox(
+            width: 132,
+            height: 132,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 132,
+                  height: 132,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: palette.primary, width: 5),
+                  ),
+                ),
+                Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: palette.primary.withValues(alpha: 0.15),
+                  ),
+                  child: Icon(Icons.check, size: 52, color: palette.primary),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Selesai!',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: palette.ink,
+            fontSize: 40,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Kamu menyelesaikan $rounds ronde latihan hari ini.\nBagus, pertahankan ritmenya!',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.inkDim, fontSize: 14, height: 1.4),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ringkasan Sesi',
+                style: TextStyle(color: palette.ink, fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (final (value, label) in [
+                    (durationText, 'Durasi'),
+                    ('$rounds', 'Ronde'),
+                    ('$punches', 'Pukulan'),
+                  ]) ...[
+                    Expanded(
+                      child: Container(
+                        height: 60,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: palette.bg,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              value,
+                              style: TextStyle(
+                                color: palette.primary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              label,
+                              style: TextStyle(color: palette.inkDim, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (label != 'Pukulan') const SizedBox(width: 10),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: palette.bg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.local_fire_department, color: palette.primary, size: 20),
+                    const SizedBox(width: 10),
+                    Text(
+                      streak > 0
+                          ? 'Streak latihan $streak hari — pertahankan!'
+                          : 'Selesaikan latihan hari ini untuk mulai streak!',
+                      style: TextStyle(color: palette.ink, fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Progress bar tipis di bawah judul: [Done merah] + [Left outline].
@@ -409,6 +579,7 @@ class _Controls extends StatelessWidget {
     required this.onStart,
     required this.onPauseResume,
     required this.onStop,
+    required this.onShowStats,
   });
 
   final DrillState drill;
@@ -416,6 +587,7 @@ class _Controls extends StatelessWidget {
   final VoidCallback onStart;
   final VoidCallback onPauseResume;
   final VoidCallback onStop;
+  final VoidCallback onShowStats;
 
   static const _size = Size(0, 56);
   static const _shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(999)));
@@ -423,13 +595,26 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (drill.phase == DrillPhase.finished) {
-      return _pill(
-        context,
-        onPressed: onStart,
-        background: palette.primary,
-        foreground: palette.onPrimary,
-        icon: Icons.refresh,
-        label: 'MULAI LAGI',
+      return Column(
+        children: [
+          _pill(
+            context,
+            onPressed: onStart,
+            background: palette.primary,
+            foreground: palette.onPrimary,
+            icon: Icons.refresh,
+            label: 'LATIHAN LAGI',
+          ),
+          const SizedBox(height: 10),
+          _pill(
+            context,
+            onPressed: onShowStats,
+            background: palette.surface,
+            foreground: palette.ink,
+            icon: Icons.bar_chart,
+            label: 'LIHAT STATISTIK',
+          ),
+        ],
       );
     }
     if (!drill.isActive) {

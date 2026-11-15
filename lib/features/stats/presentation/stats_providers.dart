@@ -184,6 +184,20 @@ class SessionAccumulator {
   }
 }
 
+/// Panjang streak latihan: hari beruntun dengan >=1 sesi, diakhiri hari ini
+/// (atau kemarin bila hari ini belum latihan).
+int streakDays(Map<String, DayStat> stats) {
+  bool hasSession(DateTime d) => (stats[_dayKey(d)]?.sessions ?? 0) > 0;
+  var day = DateTime.now();
+  if (!hasSession(day)) day = day.subtract(const Duration(days: 1));
+  var streak = 0;
+  while (hasSession(day)) {
+    streak++;
+    day = day.subtract(const Duration(days: 1));
+  }
+  return streak;
+}
+
 /// Perekam sesi latihan: mendengarkan state drill lalu mencatat statistiknya.
 /// Harus di-watch dari root app agar tetap aktif dari tab mana pun user
 /// menyelesaikan atau menghentikan latihan.
