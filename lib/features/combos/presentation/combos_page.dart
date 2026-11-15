@@ -90,28 +90,42 @@ class _ComboList extends ConsumerWidget {
     }
     return ListView.separated(
       itemCount: combos.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final combo = combos[index];
         return Dismissible(
           key: ValueKey(combo.id),
           direction: DismissDirection.endToStart,
           background: Container(
-            color: Theme.of(context).colorScheme.errorContainer,
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 20),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: const Icon(Icons.delete),
           ),
           onDismissed: (_) => notifier.remove(combo.id),
-          child: SwitchListTile(
-            value: combo.enabled,
-            onChanged: (value) => notifier.toggle(combo.id, enabled: value),
-            title: Text(
-              combo.displayName,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          // Kartu seperti di Statistik: permukaan membulat, bukan list garis.
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(20),
             ),
-            subtitle: Text(
-              combo.punches.map((p) => VoiceCue.of(p, stance).textFor(language)).join(' - '),
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              value: combo.enabled,
+              onChanged: (value) => notifier.toggle(combo.id, enabled: value),
+              title: Text(
+                combo.displayName,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                combo.punches.map((p) => VoiceCue.of(p, stance).textFor(language)).join(' - '),
+              ),
             ),
           ),
         );
