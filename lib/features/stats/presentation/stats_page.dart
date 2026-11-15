@@ -24,8 +24,13 @@ class StatsPage extends ConsumerWidget {
 
     final week = notifier.lastDays(7);
     final weekTotals = totalsFor(week);
-    final goalRounds = (settings?.rounds ?? 5) * 5;
-    final targetPct = goalRounds <= 0 ? 0 : (weekTotals.rounds * 100 ~/ goalRounds).clamp(0, 100);
+    final activeDaysThisWeek = week.where((e) => e.$2.sessions > 0).length;
+    final targetRoundsPerSession = settings?.rounds ?? 5;
+    final targetRoundsWeek = targetRoundsPerSession * 5;
+    final targetMinutesWeek = (targetRoundsWeek * (settings?.roundSeconds ?? 180)) ~/ 60;
+    final targetPct = targetRoundsWeek <= 0
+        ? 0
+        : (weekTotals.rounds * 100 ~/ targetRoundsWeek).clamp(0, 100);
     final avgMinutes = weekTotals.sessions == 0
         ? 0
         : weekTotals.seconds ~/ weekTotals.sessions ~/ 60;
@@ -61,8 +66,8 @@ class StatsPage extends ConsumerWidget {
             icon: Icons.sports_mma,
             title: isEn ? 'Workout Rounds' : 'Ronde Latihan',
             subtitle: isEn
-                ? 'Goal: ${settings?.rounds ?? 5} rounds | 4 days this week'
-                : 'Goal : ${settings?.rounds ?? 5} ronde | 4 hari pekan ini',
+                ? 'Goal: $targetRoundsWeek rounds | $activeDaysThisWeek days active this week'
+                : 'Target: $targetRoundsWeek ronde | $activeDaysThisWeek hari aktif pekan ini',
             pills: [
               ('${weekTotals.rounds}', isEn ? 'Completed' : 'Ronde selesai'),
               ('$targetPct%', isEn ? 'Target' : 'Target'),
@@ -78,8 +83,8 @@ class StatsPage extends ConsumerWidget {
             icon: Icons.timer_outlined,
             title: isEn ? 'Workout Time' : 'Waktu Latihan',
             subtitle: isEn
-                ? 'Goal: 4 sessions | 100 min this week'
-                : 'Goal : 4 sesi | 100 menit pekan ini',
+                ? 'Goal: 5 sessions | $targetMinutesWeek min this week'
+                : 'Target: 5 sesi | $targetMinutesWeek menit pekan ini',
             pills: [
               ('${weekTotals.sessions}', isEn ? 'Sessions' : 'Sesi pekan ini'),
               ('${weekTotals.seconds ~/ 60}m', isEn ? 'Total' : 'Total pekan ini'),
