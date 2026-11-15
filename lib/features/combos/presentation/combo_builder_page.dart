@@ -2,6 +2,8 @@ import 'package:combo_caller/features/combos/domain/entities/combo.dart';
 import 'package:combo_caller/features/combos/domain/entities/punch.dart';
 import 'package:combo_caller/features/combos/domain/usecases/add_combo.dart';
 import 'package:combo_caller/features/combos/presentation/combo_providers.dart';
+import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
+import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -63,16 +65,27 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
     });
   }
 
-  Future<void> _clearAll() async {
+  Future<void> _clearAll(VoiceLanguage lang) async {
     if (_sequence.isEmpty) return;
+    final isEn = lang == VoiceLanguage.english;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus semua gerakan?'),
-        content: const Text('Seluruh urutan combo akan dihapus.'),
+        title: Text(isEn ? 'Clear all movements?' : 'Hapus semua gerakan?'),
+        content: Text(
+          isEn
+              ? 'The entire combo sequence will be cleared.'
+              : 'Seluruh urutan combo akan dihapus.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(isEn ? 'Cancel' : 'Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(isEn ? 'Clear' : 'Hapus'),
+          ),
         ],
       ),
     );
@@ -84,8 +97,9 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
     }
   }
 
-  Future<void> _showStepOptions(int index) async {
+  Future<void> _showStepOptions(int index, VoiceLanguage lang) async {
     final punch = _sequence[index];
+    final isEn = lang == VoiceLanguage.english;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -95,11 +109,19 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.edit),
-              title: Text('Geser kiri/kanan chip untuk mengubah urutan'),
+              title: Text(
+                isEn
+                    ? 'Drag left/right on chip to reorder'
+                    : 'Geser kiri/kanan chip untuk mengubah urutan',
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: Text('Hapus ${punch.code} (${punch.name})'),
+              title: Text(
+                isEn
+                    ? 'Remove ${punch.code} (${punch.name})'
+                    : 'Hapus ${punch.code} (${punch.name})',
+              ),
               onTap: () {
                 Navigator.pop(context);
                 _removeAt(index);
@@ -111,13 +133,14 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
     );
   }
 
-  void _preview() {
+  void _preview(VoiceLanguage lang) {
+    final isEn = lang == VoiceLanguage.english;
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Preview Combo'),
+        title: Text(isEn ? 'Combo Preview' : 'Preview Combo'),
         content: _sequence.isEmpty
-            ? const Text('Belum ada gerakan yang dipilih.')
+            ? Text(isEn ? 'No movements selected yet.' : 'Belum ada gerakan yang dipilih.')
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,20 +153,32 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                 ],
               ),
         actions: [
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(isEn ? 'Close' : 'Tutup'),
+          ),
         ],
       ),
     );
   }
 
-  Future<void> _save() async {
+  Future<void> _save(VoiceLanguage lang) async {
     final messenger = ScaffoldMessenger.of(context);
+    final isEn = lang == VoiceLanguage.english;
     if (_name.text.trim().isEmpty) {
-      messenger.showSnackBar(const SnackBar(content: Text('Nama combo wajib diisi.')));
+      messenger.showSnackBar(
+        SnackBar(content: Text(isEn ? 'Combo name is required.' : 'Nama combo wajib diisi.')),
+      );
       return;
     }
     if (_sequence.isEmpty) {
-      messenger.showSnackBar(const SnackBar(content: Text('Pilih minimal satu gerakan.')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            isEn ? 'Select at least one movement.' : 'Pilih minimal satu gerakan.',
+          ),
+        ),
+      );
       return;
     }
     await ref.read(comboListProvider.notifier).add(
@@ -160,12 +195,18 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final lang = ref.watch(settingsProvider).value?.voiceLanguage ?? VoiceLanguage.english;
+    final isEn = lang == VoiceLanguage.english;
+
     return Scaffold(
       appBar: AppBar(
         leading: CloseButton(onPressed: () => Navigator.of(context).pop()),
-        title: const Text('Tambah Combo'),
+        title: Text(isEn ? 'Add Combo' : 'Tambah Combo'),
         actions: [
-          IconButton(icon: const Icon(Icons.visibility_outlined), onPressed: _preview),
+          IconButton(
+            icon: const Icon(Icons.visibility_outlined),
+            onPressed: () => _preview(lang),
+          ),
         ],
       ),
       body: SafeArea(
@@ -176,23 +217,23 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 children: [
-                  Text('Informasi Combo', style: theme.textTheme.titleSmall),
+                  Text(isEn ? 'Combo Info' : 'Informasi Combo', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _name,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama Combo',
-                      hintText: 'Contoh: Jab Cross Hook',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: isEn ? 'Combo Name' : 'Nama Combo',
+                      hintText: isEn ? 'e.g. Jab Cross Hook' : 'Contoh: Jab Cross Hook',
+                      border: const OutlineInputBorder(),
                     ),
                     textCapitalization: TextCapitalization.words,
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _description,
-                    decoration: const InputDecoration(
-                      labelText: 'Deskripsi (opsional)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: isEn ? 'Description (optional)' : 'Deskripsi (opsional)',
+                      border: const OutlineInputBorder(),
                     ),
                     textCapitalization: TextCapitalization.sentences,
                     maxLines: 2,
@@ -201,7 +242,7 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                   SegmentedButton<Difficulty>(
                     segments: [
                       for (final d in Difficulty.values)
-                        ButtonSegment(value: d, label: Text(d.label)),
+                        ButtonSegment(value: d, label: Text(d.labelFor(lang))),
                     ],
                     selected: {_difficulty},
                     onSelectionChanged: (set) => setState(() => _difficulty = set.first),
@@ -209,7 +250,7 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                      Text('Urutan Combo', style: theme.textTheme.titleSmall),
+                      Text(isEn ? 'Combo Sequence' : 'Urutan Combo', style: theme.textTheme.titleSmall),
                       const Spacer(),
                       IconButton(
                         tooltip: 'Undo',
@@ -217,13 +258,13 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                         icon: const Icon(Icons.undo),
                       ),
                       IconButton(
-                        tooltip: 'Hapus semua',
-                        onPressed: _sequence.isEmpty ? null : _clearAll,
+                        tooltip: isEn ? 'Clear all' : 'Hapus semua',
+                        onPressed: _sequence.isEmpty ? null : () => _clearAll(lang),
                         icon: const Icon(Icons.delete_sweep_outlined),
                       ),
                       IconButton(
                         tooltip: 'Preview',
-                        onPressed: _preview,
+                        onPressed: () => _preview(lang),
                         icon: const Icon(Icons.play_circle_outline),
                       ),
                     ],
@@ -231,17 +272,18 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                   const SizedBox(height: 4),
                   _SequenceView(
                     sequence: _sequence,
+                    language: lang,
                     onReorder: _reorder,
-                    onStepTap: _showStepOptions,
+                    onStepTap: (idx) => _showStepOptions(idx, lang),
                   ),
                   const SizedBox(height: 20),
-                  Text('Pilih Gerakan', style: theme.textTheme.titleSmall),
+                  Text(isEn ? 'Select Movement' : 'Pilih Gerakan', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 8),
                   SegmentedButton<MovementCategory>(
-                    segments: const [
-                      ButtonSegment(value: MovementCategory.punch, label: Text('Punch')),
-                      ButtonSegment(value: MovementCategory.defense, label: Text('Defense')),
-                      ButtonSegment(value: MovementCategory.footwork, label: Text('Footwork')),
+                    segments: [
+                      ButtonSegment(value: MovementCategory.punch, label: Text(isEn ? 'Punch' : 'Pukulan')),
+                      ButtonSegment(value: MovementCategory.defense, label: Text(isEn ? 'Defense' : 'Bela Diri')),
+                      ButtonSegment(value: MovementCategory.footwork, label: Text(isEn ? 'Footwork' : 'Olah Kaki')),
                     ],
                     selected: {_category},
                     onSelectionChanged: (set) => setState(() => _category = set.first),
@@ -257,13 +299,13 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: FilledButton.icon(
-                onPressed: _save,
+                onPressed: () => _save(lang),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 56),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 ),
                 icon: const Icon(Icons.check),
-                label: const Text('SIMPAN COMBO'),
+                label: Text(isEn ? 'SAVE COMBO' : 'SIMPAN COMBO'),
               ),
             ),
           ],
@@ -277,16 +319,19 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
 class _SequenceView extends StatelessWidget {
   const _SequenceView({
     required this.sequence,
+    required this.language,
     required this.onReorder,
     required this.onStepTap,
   });
 
   final List<Punch> sequence;
+  final VoiceLanguage language;
   final void Function(int oldIndex, int newIndex) onReorder;
   final void Function(int index) onStepTap;
 
   @override
   Widget build(BuildContext context) {
+    final isEn = language == VoiceLanguage.english;
     if (sequence.isEmpty) {
       return Container(
         height: 76,
@@ -296,7 +341,7 @@ class _SequenceView extends StatelessWidget {
           border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Text(
-          'Belum ada gerakan — ketuk tombol di bawah',
+          isEn ? 'No movements yet — tap buttons below' : 'Belum ada gerakan — ketuk tombol di bawah',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       );

@@ -14,7 +14,10 @@ class CombosPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final combos = ref.watch(comboListProvider);
-    final stance = ref.watch(settingsProvider).value?.stance ?? Stance.orthodox;
+    final settings = ref.watch(settingsProvider).value;
+    final stance = settings?.stance ?? Stance.orthodox;
+    final lang = settings?.voiceLanguage ?? VoiceLanguage.english;
+    final isEn = lang == VoiceLanguage.english;
 
     return SafeArea(
       child: Padding(
@@ -22,19 +25,24 @@ class CombosPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Combo', style: Theme.of(context).textTheme.headlineMedium),
+            Text(isEn ? 'Combos' : 'Combo', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 4),
             Text(
-              'Susun urutan pukulan untuk dipanggil pelatih suara. '
-              'Aktifkan combo yang mau dipakai latihan.',
+              isEn
+                  ? 'Arrange punch sequences for the voice coach to call out. Enable the combos you want to practice.'
+                  : 'Susun urutan pukulan untuk dipanggil pelatih suara. Aktifkan combo yang mau dipakai latihan.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
             Expanded(
               child: combos.when(
-                data: (list) => _ComboList(combos: list, stance: stance),
+                data: (list) => _ComboList(combos: list, stance: stance, language: lang),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => Center(child: Text('Gagal memuat combo: $error')),
+                error: (error, _) => Center(
+                  child: Text(
+                    isEn ? 'Failed to load combos: $error' : 'Gagal memuat combo: $error',
+                  ),
+                ),
               ),
             ),
             // Pembuka Combo Builder (full screen).
@@ -47,7 +55,7 @@ class CombosPage extends ConsumerWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 ),
                 icon: const Icon(Icons.add),
-                label: const Text('TAMBAH COMBO'),
+                label: Text(isEn ? 'ADD COMBO' : 'TAMBAH COMBO'),
               ),
             ),
           ],
@@ -58,17 +66,26 @@ class CombosPage extends ConsumerWidget {
 }
 
 class _ComboList extends ConsumerWidget {
-  const _ComboList({required this.combos, required this.stance});
+  const _ComboList({
+    required this.combos,
+    required this.stance,
+    required this.language,
+  });
 
   final List<Combo> combos;
   final Stance stance;
+  final VoiceLanguage language;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(comboListProvider.notifier);
+    final isEn = language == VoiceLanguage.english;
     if (combos.isEmpty) {
       return Center(
-        child: Text('Belum ada combo.', style: Theme.of(context).textTheme.bodyMedium),
+        child: Text(
+          isEn ? 'No combos yet.' : 'Belum ada combo.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
       );
     }
     return ListView.separated(
@@ -93,7 +110,9 @@ class _ComboList extends ConsumerWidget {
               combo.displayName,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
-            subtitle: Text(combo.punches.map((p) => VoiceCue.of(p, stance).text).join(' - ')),
+            subtitle: Text(
+              combo.punches.map((p) => VoiceCue.of(p, stance).textFor(language)).join(' - '),
+            ),
           ),
         );
       },

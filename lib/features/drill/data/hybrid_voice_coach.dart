@@ -49,7 +49,8 @@ class HybridVoiceCoach implements VoiceCoach {
       await clip.play(); // Selesai saat klip habis atau di-pause.
       return;
     }
-    await _speakWithTts(cue.text, rate: rate);
+    final lang = _prepared ?? VoiceLanguage.english;
+    await _speakWithTts(cue.textFor(lang), rate: rate);
   }
 
   @override

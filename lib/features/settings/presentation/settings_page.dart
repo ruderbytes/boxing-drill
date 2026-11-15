@@ -10,11 +10,16 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final isEn = settings.value?.voiceLanguage == VoiceLanguage.english;
     return SafeArea(
       child: settings.when(
         data: (s) => _SettingsForm(settings: s),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Gagal memuat pengaturan: $error')),
+        error: (error, _) => Center(
+          child: Text(
+            isEn ? 'Failed to load settings: $error' : 'Gagal memuat pengaturan: $error',
+          ),
+        ),
       ),
     );
   }
@@ -30,25 +35,28 @@ class _SettingsForm extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
     final presets = ref.watch(presetsProvider).value ?? Preset.builtIns;
     final themeMode = ref.watch(themeModeProvider);
+    final isEn = settings.voiceLanguage == VoiceLanguage.english;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       children: [
-        Text('Pengaturan', style: Theme.of(context).textTheme.headlineMedium),
+        Text(isEn ? 'Settings' : 'Pengaturan', style: Theme.of(context).textTheme.headlineMedium),
         Text(
-          'Sesuaikan drill, ritme, dan pelatih suara kamu.',
+          isEn
+              ? 'Adjust drill, rhythm, and voice coach settings.'
+              : 'Sesuaikan drill, ritme, dan pelatih suara kamu.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
         // Tampilan: mode terang / gelap / ikut sistem.
         _SectionCard(
-          title: 'Tampilan',
+          title: isEn ? 'Appearance' : 'Tampilan',
           children: [
             SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('Sistem')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Terang')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Gelap')),
+              segments: [
+                ButtonSegment(value: ThemeMode.system, label: Text(isEn ? 'System' : 'Sistem')),
+                ButtonSegment(value: ThemeMode.light, label: Text(isEn ? 'Light' : 'Terang')),
+                ButtonSegment(value: ThemeMode.dark, label: Text(isEn ? 'Dark' : 'Gelap')),
               ],
               selected: {themeMode},
               onSelectionChanged: (mode) =>
@@ -74,7 +82,7 @@ class _SettingsForm extends ConsumerWidget {
                   ),
                 ActionChip(
                   avatar: const Icon(Icons.save_outlined, size: 18),
-                  label: const Text('Simpan sebagai preset'),
+                  label: Text(isEn ? 'Save as preset' : 'Simpan sebagai preset'),
                   onPressed: () => _savePreset(context, ref, settings),
                 ),
               ],
@@ -84,10 +92,10 @@ class _SettingsForm extends ConsumerWidget {
         const SizedBox(height: 10),
         // Waktu & Ritme.
         _SectionCard(
-          title: 'Waktu & Ritme',
+          title: isEn ? 'Time & Rhythm' : 'Waktu & Ritme',
           children: [
             _SliderTile(
-              label: 'Jumlah ronde',
+              label: isEn ? 'Rounds' : 'Jumlah ronde',
               valueText: '${settings.rounds}',
               value: settings.rounds.toDouble(),
               min: 1,
@@ -96,8 +104,8 @@ class _SettingsForm extends ConsumerWidget {
               onChanged: (v) => notifier.change((s) => s.copyWith(rounds: v.round())),
             ),
             _SliderTile(
-              label: 'Durasi ronde',
-              valueText: '${settings.roundSeconds} detik',
+              label: isEn ? 'Round duration' : 'Durasi ronde',
+              valueText: '${settings.roundSeconds} ${isEn ? 'sec' : 'detik'}',
               value: settings.roundSeconds.toDouble(),
               min: 30,
               max: 600,
@@ -105,8 +113,8 @@ class _SettingsForm extends ConsumerWidget {
               onChanged: (v) => notifier.change((s) => s.copyWith(roundSeconds: v.round())),
             ),
             _SliderTile(
-              label: 'Istirahat',
-              valueText: '${settings.restSeconds} detik',
+              label: isEn ? 'Rest duration' : 'Istirahat',
+              valueText: '${settings.restSeconds} ${isEn ? 'sec' : 'detik'}',
               value: settings.restSeconds.toDouble(),
               min: 0,
               max: 180,
@@ -114,8 +122,8 @@ class _SettingsForm extends ConsumerWidget {
               onChanged: (v) => notifier.change((s) => s.copyWith(restSeconds: v.round())),
             ),
             _SliderTile(
-              label: 'Jeda antar combo',
-              valueText: '${settings.comboPauseSeconds.toStringAsFixed(1)} detik',
+              label: isEn ? 'Pause between combos' : 'Jeda antar combo',
+              valueText: '${settings.comboPauseSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
               value: settings.comboPauseSeconds,
               min: 0.5,
               max: 10,
@@ -123,8 +131,8 @@ class _SettingsForm extends ConsumerWidget {
               onChanged: (v) => notifier.change((s) => s.copyWith(comboPauseSeconds: _round1(v))),
             ),
             _SliderTile(
-              label: 'Jeda antar pukulan',
-              valueText: '${settings.punchGapSeconds.toStringAsFixed(1)} detik',
+              label: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
+              valueText: '${settings.punchGapSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
               value: settings.punchGapSeconds,
               min: 0.2,
               max: 2,
@@ -144,9 +152,11 @@ class _SettingsForm extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Acak urutan combo'),
+                        Text(isEn ? 'Shuffle combos' : 'Acak urutan combo'),
                         Text(
-                          'Urutan pukulan diacak setiap ronde biar refleks.',
+                          isEn
+                              ? 'Randomize combo sequence each round for reflexes.'
+                              : 'Urutan pukulan diacak setiap ronde biar refleks.',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -164,10 +174,10 @@ class _SettingsForm extends ConsumerWidget {
         const SizedBox(height: 10),
         // Suara & Kuda-kuda.
         _SectionCard(
-          title: 'Suara & Kuda-kuda',
+          title: isEn ? 'Voice & Stance' : 'Suara & Kuda-kuda',
           children: [
             _SliderTile(
-              label: 'Kecepatan suara',
+              label: isEn ? 'Speech rate' : 'Kecepatan suara',
               valueText: '${settings.speechRate.toStringAsFixed(1)}x',
               value: settings.speechRate,
               min: 0.7,
@@ -183,7 +193,7 @@ class _SettingsForm extends ConsumerWidget {
               selected: {settings.voiceLanguage},
               onSelectionChanged: (v) => notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
             ),
-            const _SectionLabel('Kuda-kuda'),
+            _SectionLabel(isEn ? 'Stance' : 'Kuda-kuda'),
             SegmentedButton<Stance>(
               segments: const [
                 ButtonSegment(value: Stance.orthodox, label: Text('Orthodox')),
@@ -204,7 +214,7 @@ class _SettingsForm extends ConsumerWidget {
   Future<void> _savePreset(BuildContext context, WidgetRef ref, DrillSettings current) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => const _PresetNameDialog(),
+      builder: (_) => _PresetNameDialog(language: current.voiceLanguage),
     );
     if (name == null || name.isEmpty) return;
     await ref.read(presetsProvider.notifier).saveFrom(current, name);
@@ -260,7 +270,9 @@ class _SectionLabel extends StatelessWidget {
 }
 
 class _PresetNameDialog extends StatefulWidget {
-  const _PresetNameDialog();
+  const _PresetNameDialog({required this.language});
+
+  final VoiceLanguage language;
 
   @override
   State<_PresetNameDialog> createState() => _PresetNameDialogState();
@@ -276,21 +288,27 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Simpan preset'),
-        content: TextField(
-          controller: _controller,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Nama preset'),
+  Widget build(BuildContext context) {
+    final isEn = widget.language == VoiceLanguage.english;
+    return AlertDialog(
+      title: Text(isEn ? 'Save Preset' : 'Simpan preset'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(labelText: isEn ? 'Preset Name' : 'Nama preset'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(isEn ? 'Cancel' : 'Batal'),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, _controller.text.trim()),
-            child: const Text('Simpan'),
-          ),
-        ],
-      );
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text(isEn ? 'Save' : 'Simpan'),
+        ),
+      ],
+    );
+  }
 }
 
 class _SliderTile extends StatelessWidget {

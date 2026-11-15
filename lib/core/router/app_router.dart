@@ -1,9 +1,12 @@
-import 'package:combo_caller/features/combos/presentation/combos_page.dart';
 import 'package:combo_caller/features/combos/presentation/combo_builder_page.dart';
+import 'package:combo_caller/features/combos/presentation/combos_page.dart';
 import 'package:combo_caller/features/drill/presentation/drill_page.dart';
+import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/presentation/settings_page.dart';
+import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:combo_caller/features/stats/presentation/stats_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 abstract final class AppRoutes {
@@ -30,7 +33,7 @@ GoRouter buildRouter() => GoRouter(
       ],
     );
 
-class _HomeShell extends StatelessWidget {
+class _HomeShell extends ConsumerWidget {
   const _HomeShell({required this.path, required this.child});
 
   static const _paths = [AppRoutes.drill, AppRoutes.combos, AppRoutes.stats, AppRoutes.settings];
@@ -39,18 +42,21 @@ class _HomeShell extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final index = _paths.indexOf(path).clamp(0, _paths.length - 1);
+    final lang = ref.watch(settingsProvider).value?.voiceLanguage ?? VoiceLanguage.english;
+    final isEn = lang == VoiceLanguage.english;
+
     return Scaffold(
       body: child,
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => context.go(_paths[i]),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.sports_mma), label: 'Latihan'),
-          NavigationDestination(icon: Icon(Icons.list_alt), label: 'Combo'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Statistik'),
-          NavigationDestination(icon: Icon(Icons.tune), label: 'Pengaturan'),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.sports_mma), label: isEn ? 'Drill' : 'Latihan'),
+          NavigationDestination(icon: const Icon(Icons.list_alt), label: isEn ? 'Combos' : 'Combo'),
+          NavigationDestination(icon: const Icon(Icons.bar_chart), label: isEn ? 'Stats' : 'Statistik'),
+          NavigationDestination(icon: const Icon(Icons.tune), label: isEn ? 'Settings' : 'Pengaturan'),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:combo_caller/features/stats/presentation/stats_providers.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
-  static const _weeks = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+  static const _weeksEn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _weeksId = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,6 +19,8 @@ class StatsPage extends ConsumerWidget {
     final stats = ref.watch(dailyStatsProvider);
     final settings = ref.watch(settingsProvider).value;
     final notifier = ref.read(dailyStatsProvider.notifier);
+    final lang = settings?.voiceLanguage ?? VoiceLanguage.english;
+    final isEn = lang == VoiceLanguage.english;
 
     final week = notifier.lastDays(7);
     final weekTotals = totalsFor(week);
@@ -36,9 +40,9 @@ class StatsPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Statistik', style: theme.textTheme.headlineMedium),
+                    Text(isEn ? 'Statistics' : 'Statistik', style: theme.textTheme.headlineMedium),
                     Text(
-                      _formatDate(DateTime.now()),
+                      _formatDate(DateTime.now(), lang),
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
@@ -46,8 +50,8 @@ class StatsPage extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Ringkasan bulan ini',
-                onPressed: () => _showMonthSummary(context, ref),
+                tooltip: isEn ? 'This month\'s summary' : 'Ringkasan bulan ini',
+                onPressed: () => _showMonthSummary(context, ref, lang),
                 icon: const Icon(Icons.calendar_month_outlined),
               ),
             ],
@@ -55,31 +59,35 @@ class StatsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           _StatCard(
             icon: Icons.sports_mma,
-            title: 'Ronde Latihan',
-            subtitle: 'Goal : ${settings?.rounds ?? 5} ronde | 4 hari pekan ini',
+            title: isEn ? 'Workout Rounds' : 'Ronde Latihan',
+            subtitle: isEn
+                ? 'Goal: ${settings?.rounds ?? 5} rounds | 4 days this week'
+                : 'Goal : ${settings?.rounds ?? 5} ronde | 4 hari pekan ini',
             pills: [
-              ('${weekTotals.rounds}', 'Ronde selesai'),
-              ('$targetPct%', 'Target'),
-              ('${weekTotals.punches}', 'Pukulan'),
+              ('${weekTotals.rounds}', isEn ? 'Completed' : 'Ronde selesai'),
+              ('$targetPct%', isEn ? 'Target' : 'Target'),
+              ('${weekTotals.punches}', isEn ? 'Punches' : 'Pukulan'),
             ],
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: _Heatmap(stats: stats, scheme: scheme),
+              child: _Heatmap(stats: stats, scheme: scheme, language: lang),
             ),
           ),
           const SizedBox(height: 16),
           _StatCard(
             icon: Icons.timer_outlined,
-            title: 'Waktu Latihan',
-            subtitle: 'Goal : 4 sesi | 100 menit pekan ini',
+            title: isEn ? 'Workout Time' : 'Waktu Latihan',
+            subtitle: isEn
+                ? 'Goal: 4 sessions | 100 min this week'
+                : 'Goal : 4 sesi | 100 menit pekan ini',
             pills: [
-              ('${weekTotals.sessions}', 'Sesi pekan ini'),
-              ('${weekTotals.seconds ~/ 60}m', 'Total pekan ini'),
-              ('$avgMinutes mnt', 'Rata-rata sesi'),
+              ('${weekTotals.sessions}', isEn ? 'Sessions' : 'Sesi pekan ini'),
+              ('${weekTotals.seconds ~/ 60}m', isEn ? 'Total' : 'Total pekan ini'),
+              ('$avgMinutes ${isEn ? 'min' : 'mnt'}', isEn ? 'Avg session' : 'Rata-rata sesi'),
             ],
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: _WeeklyBars(week: week, scheme: scheme),
+              child: _WeeklyBars(week: week, scheme: scheme, language: lang),
             ),
           ),
         ],
@@ -87,9 +95,10 @@ class StatsPage extends ConsumerWidget {
     );
   }
 
-  void _showMonthSummary(BuildContext context, WidgetRef ref) {
+  void _showMonthSummary(BuildContext context, WidgetRef ref, VoiceLanguage lang) {
     final statsMap = ref.read(dailyStatsProvider);
     final now = DateTime.now();
+    final isEn = lang == VoiceLanguage.english;
     final monthDays = [
       for (var d = 1; d <= now.day; d++)
         (
@@ -102,15 +111,23 @@ class StatsPage extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Bulan ini'),
+        title: Text(isEn ? 'This Month' : 'Bulan ini'),
         content: Text(
-          '$activeDays hari latihan\n'
-          '${totals.sessions} sesi\n'
-          '${totals.rounds} ronde\n'
-          '${totals.punches} pukulan',
+          isEn
+              ? '$activeDays workout days\n'
+                '${totals.sessions} sessions\n'
+                '${totals.rounds} rounds\n'
+                '${totals.punches} punches'
+              : '$activeDays hari latihan\n'
+                '${totals.sessions} sesi\n'
+                '${totals.rounds} ronde\n'
+                '${totals.punches} pukulan',
         ),
         actions: [
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(isEn ? 'Close' : 'Tutup'),
+          ),
         ],
       ),
     );
@@ -119,11 +136,14 @@ class StatsPage extends ConsumerWidget {
   static String _keyOf(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  static String _formatDate(DateTime d) {
-    const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
-    ];
+  static String _formatDate(DateTime d, VoiceLanguage lang) {
+    final isEn = lang == VoiceLanguage.english;
+    final days = isEn
+        ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        : ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    final months = isEn
+        ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     return '${days[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
   }
 }
@@ -214,16 +234,22 @@ class _StatCard extends StatelessWidget {
 
 /// Dot-grid 7 hari x 12 minggu seperti desain.
 class _Heatmap extends StatelessWidget {
-  const _Heatmap({required this.stats, required this.scheme});
+  const _Heatmap({
+    required this.stats,
+    required this.scheme,
+    required this.language,
+  });
 
   final Map<String, DayStat> stats;
   final ColorScheme scheme;
+  final VoiceLanguage language;
 
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
-    final start = todayDate.subtract(const Duration(days: 83));
+    final mondayOfThisWeek = todayDate.subtract(Duration(days: todayDate.weekday - 1));
+    final weekLabels = language == VoiceLanguage.english ? StatsPage._weeksEn : StatsPage._weeksId;
     return Column(
       children: [
         for (var row = 0; row < 7; row++)
@@ -234,7 +260,7 @@ class _Heatmap extends StatelessWidget {
                 SizedBox(
                   width: 14,
                   child: Text(
-                    StatsPage._weeks[row],
+                    weekLabels[row],
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
                         .textTheme
@@ -249,9 +275,12 @@ class _Heatmap extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 4),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final day = start.add(Duration(days: col * 7 + row));
+                          // col = 0: pekan ini (paling kiri dekat label)
+                          // col = 1..11: pekan-pekan sebelumnya
+                          final weekStart = mondayOfThisWeek.subtract(Duration(days: col * 7));
+                          final day = weekStart.add(Duration(days: row));
                           final stat = stats[_dayKey(day)] ?? const DayStat();
-                          final isToday = day == DateTime(today.year, today.month, today.day);
+                          final isToday = day == todayDate;
                           final color = stat.sessions == 0
                               ? scheme.surfaceContainerHighest
                               : isToday || stat.rounds >= 8
@@ -281,15 +310,21 @@ class _Heatmap extends StatelessWidget {
 
 /// Bar chart 7 hari terakhir (menit latihan).
 class _WeeklyBars extends StatelessWidget {
-  const _WeeklyBars({required this.week, required this.scheme});
+  const _WeeklyBars({
+    required this.week,
+    required this.scheme,
+    required this.language,
+  });
 
   final List<(DateTime, DayStat)> week;
   final ColorScheme scheme;
+  final VoiceLanguage language;
 
   @override
   Widget build(BuildContext context) {
     final maxMinutes = week.fold<int>(1, (m, e) => m > e.$2.seconds ? m : e.$2.seconds ~/ 60);
     final today = DateTime.now();
+    final weekLabels = language == VoiceLanguage.english ? StatsPage._weeksEn : StatsPage._weeksId;
     return Column(
       children: [
         SizedBox(
@@ -340,7 +375,7 @@ class _WeeklyBars extends StatelessWidget {
             for (final (day, _) in week)
               Expanded(
                 child: Text(
-                  StatsPage._weeks[day.weekday - 1],
+                  weekLabels[day.weekday - 1],
                   textAlign: TextAlign.center,
                   style: Theme.of(context)
                       .textTheme

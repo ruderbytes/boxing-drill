@@ -1,15 +1,21 @@
 import 'package:combo_caller/features/combos/domain/entities/punch.dart';
+import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:flutter/foundation.dart';
 
 /// Tingkat kesulitan combo buatan pengguna.
 enum Difficulty { beginner, intermediate, advanced }
 
 extension DifficultyLabel on Difficulty {
-  String get label => switch (this) {
-        Difficulty.beginner => 'Pemula',
-        Difficulty.intermediate => 'Menengah',
-        Difficulty.advanced => 'Lanjut',
-      };
+  String labelFor(VoiceLanguage lang) {
+    final isEn = lang == VoiceLanguage.english;
+    return switch (this) {
+      Difficulty.beginner => isEn ? 'Beginner' : 'Pemula',
+      Difficulty.intermediate => isEn ? 'Intermediate' : 'Menengah',
+      Difficulty.advanced => isEn ? 'Advanced' : 'Lanjut',
+    };
+  }
+
+  String get label => labelFor(VoiceLanguage.indonesian);
 }
 
 @immutable
