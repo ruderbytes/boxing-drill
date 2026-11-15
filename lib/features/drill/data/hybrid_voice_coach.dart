@@ -7,15 +7,17 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// Memakai rekaman suara pelatih bila tersedia di
-/// `assets/audio/voices/<lang>/<cue>.mp3`, dan TTS Android bila tidak ada.
+/// `assets/audio/voices/en/<cue>.mp3`, dan TTS Android bila tidak ada.
+/// Voice instruktur selalu bahasa Inggris, apa pun bahasa UI yang dipilih.
 class HybridVoiceCoach implements VoiceCoach {
   HybridVoiceCoach({FlutterTts? tts}) : _tts = tts ?? FlutterTts();
 
   static const _ttsTimeout = Duration(seconds: 4);
+  static const _coachLanguage = VoiceLanguage.english;
 
   final FlutterTts _tts;
   final Map<VoiceCue, AudioPlayer> _clips = {};
-  VoiceLanguage? _prepared;
+  bool _prepared = false;
   bool _ttsInitialized = false;
 
   @override
@@ -24,20 +26,20 @@ class HybridVoiceCoach implements VoiceCoach {
       await _tts.awaitSpeakCompletion(true);
       _ttsInitialized = true;
     }
-    await _tts.setLanguage(language.ttsLocale);
-    if (_prepared == language) return;
+    await _tts.setLanguage(_coachLanguage.ttsLocale);
+    if (_prepared) return;
 
     await _disposeClips();
     for (final cue in VoiceCue.values) {
       final player = AudioPlayer();
       try {
-        await player.setAsset('assets/audio/voices/${language.code}/${cue.file}.mp3');
+        await player.setAsset('assets/audio/voices/${_coachLanguage.code}/${cue.file}.mp3');
         _clips[cue] = player;
       } on Object {
         await player.dispose(); // Rekaman belum ada: pakai TTS.
       }
     }
-    _prepared = language;
+    _prepared = true;
   }
 
   @override
@@ -49,20 +51,17 @@ class HybridVoiceCoach implements VoiceCoach {
       await clip.play(); // Selesai saat klip habis atau di-pause.
       return;
     }
-    final lang = _prepared ?? VoiceLanguage.english;
-    await _speakWithTts(cue.textFor(lang), rate: rate);
+    await _speakWithTts(cue.textFor(_coachLanguage), rate: rate);
   }
 
   @override
   Future<void> announceRound(int round) {
-    final text = _prepared == VoiceLanguage.indonesian ? 'Ronde $round' : 'Round $round';
-    return _speakWithTts(text, rate: 1);
+    return _speakWithTts('Round $round', rate: 1);
   }
 
   @override
   Future<void> announceFinish() {
-    final text = _prepared == VoiceLanguage.indonesian ? 'Selesai' : 'Time';
-    return _speakWithTts(text, rate: 1);
+    return _speakWithTts('Time', rate: 1);
   }
 
   @override
@@ -84,6 +83,6 @@ class HybridVoiceCoach implements VoiceCoach {
   Future<void> _disposeClips() async {
     await Future.wait(_clips.values.map((p) => p.dispose()));
     _clips.clear();
-    _prepared = null;
+    _prepared = false;
   }
 }
