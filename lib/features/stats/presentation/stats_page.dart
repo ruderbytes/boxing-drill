@@ -300,20 +300,34 @@ class _WeeklyBars extends StatelessWidget {
               for (final (day, stat) in week)
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Align(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Stack(
                       alignment: Alignment.bottomCenter,
-                      child: FractionallySizedBox(
-                        heightFactor: (stat.seconds ~/ 60) / maxMinutes,
-                        child: Container(
+                      children: [
+                        // Background bar kosong untuk semua hari (mirip heatmap)
+                        Container(
+                          width: double.infinity,
+                          height: double.infinity,
                           decoration: BoxDecoration(
-                            color: day.day == today.day
-                                ? scheme.primary
-                                : scheme.primary.withValues(alpha: 0.25),
+                            color: scheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
-                      ),
+                        // Fill bar aktif jika ada data menit latihan
+                        if (stat.seconds > 0)
+                          FractionallySizedBox(
+                            heightFactor: ((stat.seconds ~/ 60) / maxMinutes).clamp(0.08, 1.0),
+                            widthFactor: 1.0,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: day.day == today.day
+                                    ? scheme.primary
+                                    : scheme.primary.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
