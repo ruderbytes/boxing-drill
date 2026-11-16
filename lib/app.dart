@@ -15,7 +15,7 @@ class ComboCallerApp extends ConsumerWidget {
     // Aktifkan perekam statistik selama app berjalan.
     ref.watch(statsRecorderProvider);
     return MaterialApp.router(
-      title: 'Combo Caller',
+      title: 'Boxing Drill',
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ref.watch(themeModeProvider),

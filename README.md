@@ -1,4 +1,4 @@
-# Combo Caller
+# Boxing Drill
 
 Aplikasi Android (Flutter) untuk latihan tinju: atur combo seperti `1-1-2`, lalu aplikasi
 menyebutkan "jab, jab, cross" lewat suara pelatih, bahkan saat layar mati.
