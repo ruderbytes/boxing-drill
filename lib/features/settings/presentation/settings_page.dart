@@ -17,7 +17,9 @@ class SettingsPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
           child: Text(
-            isEn ? 'Failed to load settings: $error' : 'Gagal memuat pengaturan: $error',
+            isEn
+                ? 'Failed to load settings: $error'
+                : 'Gagal memuat pengaturan: $error',
           ),
         ),
       ),
@@ -35,12 +37,14 @@ class _SettingsForm extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
     final presets = ref.watch(presetsProvider).value ?? Preset.builtIns;
     final themeMode = ref.watch(themeModeProvider);
+    final drillMode = ref.watch(drillModeProvider);
     final isEn = settings.voiceLanguage == VoiceLanguage.english;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       children: [
-        Text(isEn ? 'Settings' : 'Pengaturan', style: Theme.of(context).textTheme.headlineMedium),
+        Text(isEn ? 'Settings' : 'Pengaturan',
+            style: Theme.of(context).textTheme.headlineMedium),
         Text(
           isEn
               ? 'Adjust drill, rhythm, and voice coach settings.'
@@ -48,15 +52,32 @@ class _SettingsForm extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
+        // Tab mode latihan: Combo / Timer (mengikuti desain canvas).
+        SegmentedButton<DrillMode>(
+          segments: const [
+            ButtonSegment(value: DrillMode.combo, label: Text('Combo')),
+            ButtonSegment(value: DrillMode.timer, label: Text('Timer')),
+          ],
+          selected: {drillMode},
+          onSelectionChanged: (mode) =>
+              ref.read(drillModeProvider.notifier).setMode(mode.first),
+        ),
+        const SizedBox(height: 10),
         // Tampilan: mode terang / gelap / ikut sistem.
         _SectionCard(
           title: isEn ? 'Appearance' : 'Tampilan',
           children: [
             SegmentedButton<ThemeMode>(
               segments: [
-                ButtonSegment(value: ThemeMode.system, label: Text(isEn ? 'System' : 'Sistem')),
-                ButtonSegment(value: ThemeMode.light, label: Text(isEn ? 'Light' : 'Terang')),
-                ButtonSegment(value: ThemeMode.dark, label: Text(isEn ? 'Dark' : 'Gelap')),
+                ButtonSegment(
+                    value: ThemeMode.system,
+                    label: Text(isEn ? 'System' : 'Sistem')),
+                ButtonSegment(
+                    value: ThemeMode.light,
+                    label: Text(isEn ? 'Light' : 'Terang')),
+                ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: Text(isEn ? 'Dark' : 'Gelap')),
               ],
               selected: {themeMode},
               onSelectionChanged: (mode) =>
@@ -65,81 +86,171 @@ class _SettingsForm extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 10),
-        // Preset.
-        _SectionCard(
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final preset in presets)
-                  InputChip(
-                    label: Text(preset.nameFor(settings.voiceLanguage)),
-                    onPressed: () => notifier.applyPreset(preset),
-                    onDeleted: preset.builtIn
-                        ? null
-                        : () => ref.read(presetsProvider.notifier).remove(preset.id),
+        // Section khusus mode Combo.
+        if (drillMode == DrillMode.combo) ...[
+          // Preset.
+          _SectionCard(
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final preset in presets)
+                    InputChip(
+                      label: Text(preset.nameFor(settings.voiceLanguage)),
+                      onPressed: () => notifier.applyPreset(preset),
+                      onDeleted: preset.builtIn
+                          ? null
+                          : () => ref
+                              .read(presetsProvider.notifier)
+                              .remove(preset.id),
+                    ),
+                  ActionChip(
+                    avatar: const Icon(Icons.save_outlined, size: 18),
+                    label:
+                        Text(isEn ? 'Save as preset' : 'Simpan sebagai preset'),
+                    onPressed: () => _savePreset(context, ref, settings),
                   ),
-                ActionChip(
-                  avatar: const Icon(Icons.save_outlined, size: 18),
-                  label: Text(isEn ? 'Save as preset' : 'Simpan sebagai preset'),
-                  onPressed: () => _savePreset(context, ref, settings),
-                ),
-              ],
-            ),
-          ],
-        ),
+                ],
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 10),
-        // Waktu & Ritme.
+        // Waktu & Ritme (khusus mode Combo).
+        if (drillMode == DrillMode.combo)
+          _SectionCard(
+            title: isEn ? 'Time & Rhythm' : 'Waktu & Ritme',
+            children: [
+              _SliderTile(
+                label: isEn ? 'Rounds' : 'Jumlah ronde',
+                valueText: '${settings.rounds}',
+                value: settings.rounds.toDouble(),
+                min: 1,
+                max: 20,
+                divisions: 19,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(rounds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Round duration' : 'Durasi ronde',
+                valueText: '${settings.roundSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.roundSeconds.toDouble(),
+                min: 30,
+                max: 600,
+                divisions: 57,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(roundSeconds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Rest duration' : 'Istirahat',
+                valueText: '${settings.restSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.restSeconds.toDouble(),
+                min: 0,
+                max: 180,
+                divisions: 36,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(restSeconds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Pause between combos' : 'Jeda antar combo',
+                valueText:
+                    '${settings.comboPauseSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
+                value: settings.comboPauseSeconds,
+                min: 0.5,
+                max: 10,
+                divisions: 19,
+                onChanged: (v) => notifier
+                    .change((s) => s.copyWith(comboPauseSeconds: _round1(v))),
+              ),
+              _SliderTile(
+                label: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
+                valueText:
+                    '${settings.punchGapSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
+                value: settings.punchGapSeconds,
+                min: 0.2,
+                max: 2,
+                divisions: 18,
+                onChanged: (v) => notifier
+                    .change((s) => s.copyWith(punchGapSeconds: _round1(v))),
+              ),
+              // Switch dengan deskripsi, dalam kartu tersendiri.
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(isEn ? 'Shuffle combos' : 'Acak urutan combo'),
+                          Text(
+                            isEn
+                                ? 'Randomize combo sequence each round for reflexes.'
+                                : 'Urutan pukulan diacak setiap ronde biar refleks.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: settings.shuffle,
+                      onChanged: (v) =>
+                          notifier.change((s) => s.copyWith(shuffle: v)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        const SizedBox(height: 10),
+        // Waktu (khusus mode Timer): hanya durasi drill.
+        if (drillMode == DrillMode.timer)
+          _SectionCard(
+            title: isEn ? 'Time' : 'Waktu',
+            children: [
+              _SliderTile(
+                label: isEn ? 'Rounds' : 'Jumlah ronde',
+                valueText: '${settings.rounds}',
+                value: settings.rounds.toDouble(),
+                min: 1,
+                max: 20,
+                divisions: 19,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(rounds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Round duration' : 'Durasi ronde',
+                valueText: '${settings.roundSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.roundSeconds.toDouble(),
+                min: 30,
+                max: 600,
+                divisions: 57,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(roundSeconds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Rest' : 'Istirahat',
+                valueText: '${settings.restSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.restSeconds.toDouble(),
+                min: 0,
+                max: 180,
+                divisions: 36,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(restSeconds: v.round())),
+              ),
+            ],
+          ),
+        const SizedBox(height: 10),
+        // Vibrasi (kedua mode).
         _SectionCard(
-          title: isEn ? 'Time & Rhythm' : 'Waktu & Ritme',
+          title: isEn ? 'Vibration' : 'Vibrasi',
           children: [
-            _SliderTile(
-              label: isEn ? 'Rounds' : 'Jumlah ronde',
-              valueText: '${settings.rounds}',
-              value: settings.rounds.toDouble(),
-              min: 1,
-              max: 20,
-              divisions: 19,
-              onChanged: (v) => notifier.change((s) => s.copyWith(rounds: v.round())),
-            ),
-            _SliderTile(
-              label: isEn ? 'Round duration' : 'Durasi ronde',
-              valueText: '${settings.roundSeconds} ${isEn ? 'sec' : 'detik'}',
-              value: settings.roundSeconds.toDouble(),
-              min: 30,
-              max: 600,
-              divisions: 57,
-              onChanged: (v) => notifier.change((s) => s.copyWith(roundSeconds: v.round())),
-            ),
-            _SliderTile(
-              label: isEn ? 'Rest duration' : 'Istirahat',
-              valueText: '${settings.restSeconds} ${isEn ? 'sec' : 'detik'}',
-              value: settings.restSeconds.toDouble(),
-              min: 0,
-              max: 180,
-              divisions: 36,
-              onChanged: (v) => notifier.change((s) => s.copyWith(restSeconds: v.round())),
-            ),
-            _SliderTile(
-              label: isEn ? 'Pause between combos' : 'Jeda antar combo',
-              valueText: '${settings.comboPauseSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
-              value: settings.comboPauseSeconds,
-              min: 0.5,
-              max: 10,
-              divisions: 19,
-              onChanged: (v) => notifier.change((s) => s.copyWith(comboPauseSeconds: _round1(v))),
-            ),
-            _SliderTile(
-              label: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
-              valueText: '${settings.punchGapSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
-              value: settings.punchGapSeconds,
-              min: 0.2,
-              max: 2,
-              divisions: 18,
-              onChanged: (v) => notifier.change((s) => s.copyWith(punchGapSeconds: _round1(v))),
-            ),
-            // Switch dengan deskripsi, dalam kartu tersendiri.
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
@@ -152,58 +263,69 @@ class _SettingsForm extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(isEn ? 'Shuffle combos' : 'Acak urutan combo'),
+                        Text(isEn ? 'Haptic feedback' : 'Getaran'),
                         Text(
                           isEn
-                              ? 'Randomize combo sequence each round for reflexes.'
-                              : 'Urutan pukulan diacak setiap ronde biar refleks.',
+                              ? 'Vibrate on punch changes and rounds.'
+                              : 'Getar saat pergantian pukulan dan ronde.',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
                   Switch(
-                    value: settings.shuffle,
-                    onChanged: (v) => notifier.change((s) => s.copyWith(shuffle: v)),
+                    value: settings.vibration,
+                    onChanged: (v) =>
+                        notifier.change((s) => s.copyWith(vibration: v)),
                   ),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        // Suara & Kuda-kuda.
-        _SectionCard(
-          title: isEn ? 'Voice & Stance' : 'Suara & Kuda-kuda',
-          children: [
-            _SliderTile(
-              label: isEn ? 'Speech rate' : 'Kecepatan suara',
-              valueText: '${settings.speechRate.toStringAsFixed(1)}x',
-              value: settings.speechRate,
-              min: 0.7,
-              max: 1.8,
-              divisions: 11,
-              onChanged: (v) => notifier.change((s) => s.copyWith(speechRate: _round1(v))),
-            ),
-            SegmentedButton<VoiceLanguage>(
-              segments: const [
-                ButtonSegment(value: VoiceLanguage.english, label: Text('English')),
-                ButtonSegment(value: VoiceLanguage.indonesian, label: Text('Indonesia')),
-              ],
-              selected: {settings.voiceLanguage},
-              onSelectionChanged: (v) => notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
-            ),
-            _SectionLabel(isEn ? 'Stance' : 'Kuda-kuda'),
-            SegmentedButton<Stance>(
-              segments: const [
-                ButtonSegment(value: Stance.orthodox, label: Text('Orthodox')),
-                ButtonSegment(value: Stance.southpaw, label: Text('Southpaw')),
-              ],
-              selected: {settings.stance},
-              onSelectionChanged: (v) => notifier.change((s) => s.copyWith(stance: v.first)),
-            ),
-          ],
-        ),
+        // Suara & Kuda-kuda (khusus mode Combo).
+        if (drillMode == DrillMode.combo) ...[
+          const SizedBox(height: 10),
+          _SectionCard(
+            title: isEn ? 'Voice & Stance' : 'Suara & Kuda-kuda',
+            children: [
+              _SliderTile(
+                label: isEn ? 'Speech rate' : 'Kecepatan suara',
+                valueText: '${settings.speechRate.toStringAsFixed(1)}x',
+                value: settings.speechRate,
+                min: 0.7,
+                max: 1.8,
+                divisions: 11,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(speechRate: _round1(v))),
+              ),
+              SegmentedButton<VoiceLanguage>(
+                segments: const [
+                  ButtonSegment(
+                      value: VoiceLanguage.english, label: Text('English')),
+                  ButtonSegment(
+                      value: VoiceLanguage.indonesian,
+                      label: Text('Indonesia')),
+                ],
+                selected: {settings.voiceLanguage},
+                onSelectionChanged: (v) =>
+                    notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
+              ),
+              _SectionLabel(isEn ? 'Stance' : 'Kuda-kuda'),
+              SegmentedButton<Stance>(
+                segments: const [
+                  ButtonSegment(
+                      value: Stance.orthodox, label: Text('Orthodox')),
+                  ButtonSegment(
+                      value: Stance.southpaw, label: Text('Southpaw')),
+                ],
+                selected: {settings.stance},
+                onSelectionChanged: (v) =>
+                    notifier.change((s) => s.copyWith(stance: v.first)),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 24),
       ],
     );
@@ -211,7 +333,8 @@ class _SettingsForm extends ConsumerWidget {
 
   static double _round1(double v) => (v * 10).round() / 10;
 
-  Future<void> _savePreset(BuildContext context, WidgetRef ref, DrillSettings current) async {
+  Future<void> _savePreset(
+      BuildContext context, WidgetRef ref, DrillSettings current) async {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _PresetNameDialog(language: current.voiceLanguage),
@@ -295,7 +418,8 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
       content: TextField(
         controller: _controller,
         autofocus: true,
-        decoration: InputDecoration(labelText: isEn ? 'Preset Name' : 'Nama preset'),
+        decoration:
+            InputDecoration(labelText: isEn ? 'Preset Name' : 'Nama preset'),
       ),
       actions: [
         TextButton(

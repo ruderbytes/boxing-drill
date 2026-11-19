@@ -31,6 +31,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         shuffle: m['shuffle'] as bool? ?? defaults.shuffle,
         voiceLanguage:
             VoiceLanguage.values.asNameMap()[m['voiceLanguage']] ?? defaults.voiceLanguage,
+        vibration: m['vibration'] as bool? ?? defaults.vibration,
       );
     } on Object {
       return defaults;
@@ -51,6 +52,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         'stance': s.stance.name,
         'shuffle': s.shuffle,
         'voiceLanguage': s.voiceLanguage.name,
+        'vibration': s.vibration,
       }),
     );
   }

@@ -67,3 +67,27 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
     await prefs.setString(_key, mode.name);
   }
 }
+
+/// Mode latihan: dengan combo bersuara, atau timer ronde saja. Persisten.
+enum DrillMode { combo, timer }
+
+final drillModeProvider = NotifierProvider<DrillModeNotifier, DrillMode>(DrillModeNotifier.new);
+
+class DrillModeNotifier extends Notifier<DrillMode> {
+  static const _key = 'drillMode.v1';
+
+  @override
+  DrillMode build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return DrillMode.values.firstWhere(
+      (m) => m.name == prefs.getString(_key),
+      orElse: () => DrillMode.combo,
+    );
+  }
+
+  Future<void> setMode(DrillMode mode) async {
+    state = mode;
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setString(_key, mode.name);
+  }
+}

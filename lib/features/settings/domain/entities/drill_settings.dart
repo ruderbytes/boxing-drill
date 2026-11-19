@@ -25,6 +25,7 @@ class DrillSettings {
     this.stance = Stance.orthodox,
     this.shuffle = true,
     this.voiceLanguage = VoiceLanguage.english,
+    this.vibration = true,
   });
 
   final int rounds;
@@ -36,6 +37,9 @@ class DrillSettings {
   final Stance stance;
   final bool shuffle;
   final VoiceLanguage voiceLanguage;
+
+  /// Getaran saat pergantian pukulan dan ronde.
+  final bool vibration;
 
   Duration get comboPause => _seconds(comboPauseSeconds);
   Duration get punchGap => _seconds(punchGapSeconds);
@@ -53,6 +57,7 @@ class DrillSettings {
     Stance? stance,
     bool? shuffle,
     VoiceLanguage? voiceLanguage,
+    bool? vibration,
   }) =>
       DrillSettings(
         rounds: rounds ?? this.rounds,
@@ -64,5 +69,6 @@ class DrillSettings {
         stance: stance ?? this.stance,
         shuffle: shuffle ?? this.shuffle,
         voiceLanguage: voiceLanguage ?? this.voiceLanguage,
+        vibration: vibration ?? this.vibration,
       );
 }
