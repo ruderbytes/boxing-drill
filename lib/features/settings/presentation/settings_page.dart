@@ -52,14 +52,7 @@ class _SettingsForm extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
-        // Tab mode latihan: Combo / Timer (mengikuti desain canvas & screen drill).
-        _DrillModeSwitcher(
-          selected: drillMode,
-          onChanged: (mode) =>
-              ref.read(drillModeProvider.notifier).setMode(mode),
-        ),
-        const SizedBox(height: 10),
-        // Tampilan: mode terang / gelap / ikut sistem.
+        // Tampilan: mode terang / gelap / ikut sistem (di atas tab Combo / Timer).
         _SectionCard(
           title: isEn ? 'Appearance' : 'Tampilan',
           children: [
@@ -81,9 +74,16 @@ class _SettingsForm extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 20),
+        // Tab mode latihan: Combo / Timer (mengikuti desain canvas & screen drill).
+        _DrillModeSwitcher(
+          selected: drillMode,
+          onChanged: (mode) =>
+              ref.read(drillModeProvider.notifier).setMode(mode),
+        ),
         // Section khusus mode Combo.
         if (drillMode == DrillMode.combo) ...[
+          const SizedBox(height: 10),
           // Preset.
           _SectionCard(
             children: [
@@ -204,7 +204,7 @@ class _SettingsForm extends ConsumerWidget {
               ),
             ],
           ),
-        const SizedBox(height: 10),
+        // const SizedBox(height: 100),
         // Waktu (khusus mode Timer): hanya durasi drill.
         if (drillMode == DrillMode.timer)
           _SectionCard(
