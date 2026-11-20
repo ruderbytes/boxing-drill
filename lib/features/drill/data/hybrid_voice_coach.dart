@@ -30,15 +30,17 @@ class HybridVoiceCoach implements VoiceCoach {
     if (_prepared) return;
 
     await _disposeClips();
-    for (final cue in VoiceCue.values) {
-      final player = AudioPlayer();
-      try {
-        await player.setAsset('assets/audio/voices/${_coachLanguage.code}/${cue.file}.mp3');
-        _clips[cue] = player;
-      } on Object {
-        await player.dispose(); // Rekaman belum ada: pakai TTS.
-      }
-    }
+    await Future.wait(
+      VoiceCue.values.map((cue) async {
+        final player = AudioPlayer();
+        try {
+          await player.setAsset('assets/audio/voices/${_coachLanguage.code}/${cue.file}.mp3');
+          _clips[cue] = player;
+        } on Object {
+          await player.dispose(); // Rekaman belum ada: pakai TTS.
+        }
+      }),
+    );
     _prepared = true;
   }
 

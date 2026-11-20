@@ -105,9 +105,9 @@ class DrillEngine {
 
     for (var round = 1; round <= s.rounds && !_stopped; round++) {
       _enter(DrillPhase.work, round, s, Duration(seconds: s.roundSeconds), isTimerMode: config.isTimerMode);
-      await _bell.ring();
-      await _voice.announceRound(round);
       _startClock();
+      unawaited(_bell.ring());
+      unawaited(_voice.announceRound(round));
 
       if (config.isTimerMode) {
         while (!_stopped && _remaining > Duration.zero) {
@@ -124,7 +124,7 @@ class DrillEngine {
       if (_stopped) return;
 
       _clockActive = false;
-      await _bell.ring();
+      unawaited(_bell.ring());
 
       final hasNextRound = round < s.rounds;
       if (hasNextRound && s.restSeconds > 0) {
@@ -135,7 +135,10 @@ class DrillEngine {
         }
       }
     }
-    if (!_stopped) await _voice.announceFinish();
+    if (!_stopped) {
+      _clockActive = false;
+      unawaited(_voice.announceFinish());
+    }
   }
 
   Future<void> _callCombo(Combo combo, DrillSettings s) async {

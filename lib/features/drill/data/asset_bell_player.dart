@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:combo_caller/features/drill/domain/ports/drill_ports.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
@@ -14,7 +16,7 @@ class AssetBellPlayer implements BellPlayer {
         _loaded = true;
       }
       await _player.seek(Duration.zero);
-      await _player.play();
+      unawaited(_player.play());
     } on Object {
       await SystemSound.play(SystemSoundType.alert);
     }
