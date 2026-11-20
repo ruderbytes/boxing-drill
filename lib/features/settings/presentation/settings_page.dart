@@ -74,7 +74,26 @@ class _SettingsForm extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 10),
+        // Bahasa: kartu tersendiri di bawah Tampilan dan di atas tab Combo / Timer.
+        _SectionCard(
+          title: isEn ? 'Language' : 'Bahasa',
+          children: [
+            SegmentedButton<VoiceLanguage>(
+              segments: const [
+                ButtonSegment(
+                    value: VoiceLanguage.english, label: Text('English')),
+                ButtonSegment(
+                    value: VoiceLanguage.indonesian,
+                    label: Text('Indonesia')),
+              ],
+              selected: {settings.voiceLanguage},
+              onSelectionChanged: (v) =>
+                  notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
         // Tab mode latihan: Combo / Timer (mengikuti desain canvas & screen drill).
         _DrillModeSwitcher(
           selected: drillMode,
@@ -295,19 +314,9 @@ class _SettingsForm extends ConsumerWidget {
                 onChanged: (v) =>
                     notifier.change((s) => s.copyWith(speechRate: _round1(v))),
               ),
-              SegmentedButton<VoiceLanguage>(
-                segments: const [
-                  ButtonSegment(
-                      value: VoiceLanguage.english, label: Text('English')),
-                  ButtonSegment(
-                      value: VoiceLanguage.indonesian,
-                      label: Text('Indonesia')),
-                ],
-                selected: {settings.voiceLanguage},
-                onSelectionChanged: (v) =>
-                    notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
-              ),
+              const SizedBox(height: 8),
               _SectionLabel(isEn ? 'Stance' : 'Kuda-kuda'),
+              const SizedBox(height: 8),
               SegmentedButton<Stance>(
                 segments: const [
                   ButtonSegment(
