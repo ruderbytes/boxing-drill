@@ -52,15 +52,11 @@ class _SettingsForm extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
-        // Tab mode latihan: Combo / Timer (mengikuti desain canvas).
-        SegmentedButton<DrillMode>(
-          segments: const [
-            ButtonSegment(value: DrillMode.combo, label: Text('Combo')),
-            ButtonSegment(value: DrillMode.timer, label: Text('Timer')),
-          ],
-          selected: {drillMode},
-          onSelectionChanged: (mode) =>
-              ref.read(drillModeProvider.notifier).setMode(mode.first),
+        // Tab mode latihan: Combo / Timer (mengikuti desain canvas & screen drill).
+        _DrillModeSwitcher(
+          selected: drillMode,
+          onChanged: (mode) =>
+              ref.read(drillModeProvider.notifier).setMode(mode),
         ),
         const SizedBox(height: 10),
         // Tampilan: mode terang / gelap / ikut sistem.
@@ -471,4 +467,82 @@ class _SliderTile extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// Switcher Pill untuk mode Drill (Combo / Timer) persis seperti pada screen Drill.
+class _DrillModeSwitcher extends StatelessWidget {
+  const _DrillModeSwitcher({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final DrillMode selected;
+  final ValueChanged<DrillMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
+    final onPrimaryColor = isDark ? const Color(0xFF2B0505) : Colors.white;
+    final surfaceColor = scheme.surfaceContainerLow;
+    final inkDimColor = scheme.onSurfaceVariant;
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(DrillMode.combo),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  color: selected == DrillMode.combo ? primaryColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Combo',
+                  style: TextStyle(
+                    color: selected == DrillMode.combo ? onPrimaryColor : inkDimColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(DrillMode.timer),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  color: selected == DrillMode.timer ? primaryColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Timer',
+                  style: TextStyle(
+                    color: selected == DrillMode.timer ? onPrimaryColor : inkDimColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
