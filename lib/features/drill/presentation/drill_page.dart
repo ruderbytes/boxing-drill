@@ -82,13 +82,15 @@ class _DrillPageState extends ConsumerState<DrillPage> {
         ? (drill.isTimerMode ? DrillTab.timer : DrillTab.combo)
         : _selectedTab;
 
+    final activeSettings = settings.forMode(currentTab == DrillTab.timer);
+
     final phaseSeconds = switch (drill.phase) {
-      DrillPhase.work => settings.roundSeconds,
-      DrillPhase.rest => settings.restSeconds,
+      DrillPhase.work => activeSettings.roundSeconds,
+      DrillPhase.rest => activeSettings.restSeconds,
       _ => 0,
     };
     final remaining = drill.phase == DrillPhase.idle
-        ? Duration(seconds: settings.roundSeconds)
+        ? Duration(seconds: activeSettings.roundSeconds)
         : drill.remaining;
 
     // Estimasi ringkasan sesi untuk layar selesai.
@@ -145,7 +147,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                   DrillPhase.finished => _FinishedSummary(
                       rounds: drill.totalRounds,
                       durationText: formatClock(
-                        Duration(seconds: drill.totalRounds * settings.roundSeconds),
+                        Duration(seconds: drill.totalRounds * activeSettings.roundSeconds),
                       ),
                       punches: punchesEstimate,
                       streak: streak,
@@ -182,7 +184,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                                 ? (drill.phase == DrillPhase.rest
                                     ? 'Istirahat · Ronde berikutnya ${drill.round + 1} · tanpa voice combo'
                                     : 'Ronde ${drill.round} dari ${drill.totalRounds} · tanpa voice combo')
-                                : '${settings.rounds} ronde · ${formatClock(Duration(seconds: settings.roundSeconds))} · tanpa voice combo',
+                                : '${activeSettings.rounds} ronde · ${formatClock(Duration(seconds: activeSettings.roundSeconds))} · tanpa voice combo',
                             style: TextStyle(
                               color: palette.ink,
                               fontSize: 13,

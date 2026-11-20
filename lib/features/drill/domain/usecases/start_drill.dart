@@ -30,7 +30,8 @@ class StartDrill {
   final ComboRepository _combos;
 
   Future<void> call({bool isTimerMode = false}) async {
-    final settings = await _settings.load();
+    final rawSettings = await _settings.load();
+    final settings = rawSettings.forMode(isTimerMode);
     final active = (await _combos.load()).where((c) => c.enabled).toList();
     if (!isTimerMode && active.isEmpty) throw const NoActiveCombosException();
 

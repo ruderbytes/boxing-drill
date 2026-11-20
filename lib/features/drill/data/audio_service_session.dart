@@ -59,7 +59,16 @@ class AudioServiceBackgroundSession implements BackgroundSession {
     await Permission.notification.request();
 
     final session = await AudioSession.instance;
-    await session.configure(AudioSessionConfiguration.speech()); // Musik di-duck.
+    await session.configure(const AudioSessionConfiguration(
+      avAudioSessionCategory: AVAudioSessionCategory.playback,
+      avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+      androidAudioAttributes: AndroidAudioAttributes(
+        contentType: AndroidAudioContentType.speech,
+        usage: AndroidAudioUsage.media,
+      ),
+      androidAudioFocusGainType: AndroidAudioFocusGainType.gainTransientMayDuck,
+      androidWillPauseWhenDucked: false,
+    )); // Media stream + ducking musik.
     await session.setActive(true);
 
     await _cancelInterruptionListeners();

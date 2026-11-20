@@ -13,6 +13,7 @@ class AssetBellPlayer implements BellPlayer {
     try {
       if (!_loaded) {
         await _player.setAsset('assets/audio/bell.wav');
+        await _player.setVolume(1.0);
         _loaded = true;
       }
       await _player.seek(Duration.zero);

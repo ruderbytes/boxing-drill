@@ -32,6 +32,11 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         voiceLanguage:
             VoiceLanguage.values.asNameMap()[m['voiceLanguage']] ?? defaults.voiceLanguage,
         vibration: m['vibration'] as bool? ?? defaults.vibration,
+        timerRounds: (m['timerRounds'] as num?)?.toInt() ?? defaults.timerRounds,
+        timerRoundSeconds:
+            (m['timerRoundSeconds'] as num?)?.toInt() ?? defaults.timerRoundSeconds,
+        timerRestSeconds:
+            (m['timerRestSeconds'] as num?)?.toInt() ?? defaults.timerRestSeconds,
       );
     } on Object {
       return defaults;
@@ -53,6 +58,9 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         'shuffle': s.shuffle,
         'voiceLanguage': s.voiceLanguage.name,
         'vibration': s.vibration,
+        'timerRounds': s.timerRounds,
+        'timerRoundSeconds': s.timerRoundSeconds,
+        'timerRestSeconds': s.timerRestSeconds,
       }),
     );
   }

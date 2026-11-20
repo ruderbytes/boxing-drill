@@ -24,9 +24,11 @@ class HybridVoiceCoach implements VoiceCoach {
   Future<void> prepare(VoiceLanguage language) async {
     if (!_ttsInitialized) {
       await _tts.awaitSpeakCompletion(true);
+      await _tts.setVolume(1.0);
       _ttsInitialized = true;
     }
     await _tts.setLanguage(_coachLanguage.ttsLocale);
+    await _tts.setVolume(1.0);
     if (_prepared) return;
 
     await _disposeClips();
@@ -35,6 +37,7 @@ class HybridVoiceCoach implements VoiceCoach {
         final player = AudioPlayer();
         try {
           await player.setAsset('assets/audio/voices/${_coachLanguage.code}/${cue.file}.mp3');
+          await player.setVolume(1.0);
           _clips[cue] = player;
         } on Object {
           await player.dispose(); // Rekaman belum ada: pakai TTS.
@@ -78,6 +81,7 @@ class HybridVoiceCoach implements VoiceCoach {
 
   Future<void> _speakWithTts(String text, {required double rate}) async {
     // Skala flutter_tts di Android: 0.5 = kecepatan normal.
+    await _tts.setVolume(1.0);
     await _tts.setSpeechRate((rate * 0.5).clamp(0.1, 1.0));
     await _tts.speak(text).timeout(_ttsTimeout, onTimeout: () => null);
   }

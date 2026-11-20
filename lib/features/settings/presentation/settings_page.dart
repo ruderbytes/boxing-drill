@@ -224,40 +224,40 @@ class _SettingsForm extends ConsumerWidget {
             ],
           ),
         // const SizedBox(height: 100),
-        // Waktu (khusus mode Timer): hanya durasi drill.
+        // Waktu (khusus mode Timer): hanya durasi drill murni.
         if (drillMode == DrillMode.timer)
           _SectionCard(
             title: isEn ? 'Time' : 'Waktu',
             children: [
               _SliderTile(
                 label: isEn ? 'Rounds' : 'Jumlah ronde',
-                valueText: '${settings.rounds}',
-                value: settings.rounds.toDouble(),
+                valueText: '${settings.timerRounds}',
+                value: settings.timerRounds.toDouble(),
                 min: 1,
                 max: 20,
                 divisions: 19,
                 onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(rounds: v.round())),
+                    notifier.change((s) => s.copyWith(timerRounds: v.round())),
               ),
               _SliderTile(
                 label: isEn ? 'Round duration' : 'Durasi ronde',
-                valueText: '${settings.roundSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.roundSeconds.toDouble(),
+                valueText: '${settings.timerRoundSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.timerRoundSeconds.toDouble(),
                 min: 30,
                 max: 600,
                 divisions: 57,
                 onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(roundSeconds: v.round())),
+                    notifier.change((s) => s.copyWith(timerRoundSeconds: v.round())),
               ),
               _SliderTile(
                 label: isEn ? 'Rest' : 'Istirahat',
-                valueText: '${settings.restSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.restSeconds.toDouble(),
+                valueText: '${settings.timerRestSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.timerRestSeconds.toDouble(),
                 min: 0,
                 max: 180,
                 divisions: 36,
                 onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(restSeconds: v.round())),
+                    notifier.change((s) => s.copyWith(timerRestSeconds: v.round())),
               ),
             ],
           ),

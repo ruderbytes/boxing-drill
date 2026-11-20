@@ -26,26 +26,43 @@ class DrillSettings {
     this.shuffle = true,
     this.voiceLanguage = VoiceLanguage.english,
     this.vibration = true,
+    this.timerRounds = 5,
+    this.timerRoundSeconds = 120,
+    this.timerRestSeconds = 30,
   });
 
+  // Pengaturan mode Combo
   final int rounds;
   final int roundSeconds;
   final int restSeconds;
+
   final double comboPauseSeconds;
   final double punchGapSeconds;
   final double speechRate;
   final Stance stance;
   final bool shuffle;
   final VoiceLanguage voiceLanguage;
-
-  /// Getaran saat pergantian pukulan dan ronde.
   final bool vibration;
+
+  // Pengaturan terpisah untuk mode Timer murni
+  final int timerRounds;
+  final int timerRoundSeconds;
+  final int timerRestSeconds;
 
   Duration get comboPause => _seconds(comboPauseSeconds);
   Duration get punchGap => _seconds(punchGapSeconds);
 
   static Duration _seconds(double value) =>
       Duration(milliseconds: (value * 1000).round());
+
+  /// Mengembalikan [DrillSettings] yang sudah disesuaikan dengan mode aktif (Combo atau Timer).
+  DrillSettings forMode(bool isTimerMode) => isTimerMode
+      ? copyWith(
+          rounds: timerRounds,
+          roundSeconds: timerRoundSeconds,
+          restSeconds: timerRestSeconds,
+        )
+      : this;
 
   DrillSettings copyWith({
     int? rounds,
@@ -58,6 +75,9 @@ class DrillSettings {
     bool? shuffle,
     VoiceLanguage? voiceLanguage,
     bool? vibration,
+    int? timerRounds,
+    int? timerRoundSeconds,
+    int? timerRestSeconds,
   }) =>
       DrillSettings(
         rounds: rounds ?? this.rounds,
@@ -70,5 +90,8 @@ class DrillSettings {
         shuffle: shuffle ?? this.shuffle,
         voiceLanguage: voiceLanguage ?? this.voiceLanguage,
         vibration: vibration ?? this.vibration,
+        timerRounds: timerRounds ?? this.timerRounds,
+        timerRoundSeconds: timerRoundSeconds ?? this.timerRoundSeconds,
+        timerRestSeconds: timerRestSeconds ?? this.timerRestSeconds,
       );
 }
