@@ -29,15 +29,15 @@ class StartDrill {
   final SettingsRepository _settings;
   final ComboRepository _combos;
 
-  Future<void> call() async {
+  Future<void> call({bool isTimerMode = false}) async {
     final settings = await _settings.load();
     final active = (await _combos.load()).where((c) => c.enabled).toList();
-    if (active.isEmpty) throw const NoActiveCombosException();
+    if (!isTimerMode && active.isEmpty) throw const NoActiveCombosException();
 
     await _session.open();
     unawaited(
       _engine
-          .start(DrillConfig(settings: settings, combos: active))
+          .start(DrillConfig(settings: settings, combos: active, isTimerMode: isTimerMode))
           .catchError((Object error, StackTrace stack) {
         developer.log('Drill failed', error: error, stackTrace: stack);
       }).whenComplete(_session.close),

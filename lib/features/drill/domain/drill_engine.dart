@@ -41,7 +41,7 @@ class DrillEngine {
 
   /// Berjalan sampai drill selesai atau dihentikan.
   Future<void> start(DrillConfig config) async {
-    assert(config.combos.isNotEmpty, 'DrillConfig.combos must not be empty');
+    assert(config.isTimerMode || config.combos.isNotEmpty, 'DrillConfig.combos must not be empty unless in timer mode');
     if (_active) return;
     _active = true;
     _stopped = false;
@@ -62,6 +62,7 @@ class DrillEngine {
                 phase: DrillPhase.finished,
                 round: _state.round,
                 totalRounds: _state.totalRounds,
+                isTimerMode: _state.isTimerMode,
               ),
       );
     }
@@ -103,16 +104,22 @@ class DrillEngine {
     var cursor = 0;
 
     for (var round = 1; round <= s.rounds && !_stopped; round++) {
-      _enter(DrillPhase.work, round, s, Duration(seconds: s.roundSeconds));
+      _enter(DrillPhase.work, round, s, Duration(seconds: s.roundSeconds), isTimerMode: config.isTimerMode);
       await _bell.ring();
       await _voice.announceRound(round);
       _startClock();
 
-      while (!_stopped && _remaining > Duration.zero) {
-        final combo =
-            s.shuffle ? combos[_random.nextInt(combos.length)] : combos[cursor++ % combos.length];
-        await _callCombo(combo, s);
-        await _sleep(s.comboPause);
+      if (config.isTimerMode) {
+        while (!_stopped && _remaining > Duration.zero) {
+          await _sleep(const Duration(milliseconds: 100));
+        }
+      } else {
+        while (!_stopped && _remaining > Duration.zero) {
+          final combo =
+              s.shuffle ? combos[_random.nextInt(combos.length)] : combos[cursor++ % combos.length];
+          await _callCombo(combo, s);
+          await _sleep(s.comboPause);
+        }
       }
       if (_stopped) return;
 
@@ -121,7 +128,7 @@ class DrillEngine {
 
       final hasNextRound = round < s.rounds;
       if (hasNextRound && s.restSeconds > 0) {
-        _enter(DrillPhase.rest, round, s, Duration(seconds: s.restSeconds));
+        _enter(DrillPhase.rest, round, s, Duration(seconds: s.restSeconds), isTimerMode: config.isTimerMode);
         _startClock();
         while (!_stopped && _remaining > Duration.zero) {
           await _sleep(const Duration(milliseconds: 100));
@@ -152,7 +159,13 @@ class DrillEngine {
 
   // ------------------------------------------------------------- helpers
 
-  void _enter(DrillPhase phase, int round, DrillSettings s, Duration duration) {
+  void _enter(
+    DrillPhase phase,
+    int round,
+    DrillSettings s,
+    Duration duration, {
+    bool isTimerMode = false,
+  }) {
     _remaining = duration;
     _clockActive = false;
     _emit(
@@ -162,6 +175,7 @@ class DrillEngine {
         totalRounds: s.rounds,
         remaining: duration,
         paused: _paused,
+        isTimerMode: isTimerMode,
       ),
     );
   }

@@ -7,12 +7,17 @@ enum DrillPhase { idle, work, rest, finished }
 /// Masukan untuk satu sesi drill.
 @immutable
 class DrillConfig {
-  const DrillConfig({required this.settings, required this.combos});
+  const DrillConfig({
+    required this.settings,
+    required this.combos,
+    this.isTimerMode = false,
+  });
 
   final DrillSettings settings;
 
-  /// Hanya combo aktif; tidak boleh kosong.
+  /// Hanya combo aktif; boleh kosong bila isTimerMode true.
   final List<Combo> combos;
+  final bool isTimerMode;
 }
 
 @immutable
@@ -25,6 +30,7 @@ class DrillState {
     this.remaining = Duration.zero,
     this.combo,
     this.activeIndex = -1,
+    this.isTimerMode = false,
   });
 
   final DrillPhase phase;
@@ -36,6 +42,7 @@ class DrillState {
 
   /// Indeks pukulan yang sedang disebut, -1 bila tidak ada.
   final int activeIndex;
+  final bool isTimerMode;
 
   bool get isActive => phase == DrillPhase.work || phase == DrillPhase.rest;
 
@@ -48,6 +55,7 @@ class DrillState {
     Combo? combo,
     bool clearCombo = false,
     int? activeIndex,
+    bool? isTimerMode,
   }) =>
       DrillState(
         phase: phase ?? this.phase,
@@ -57,5 +65,6 @@ class DrillState {
         remaining: remaining ?? this.remaining,
         combo: clearCombo ? null : combo ?? this.combo,
         activeIndex: activeIndex ?? this.activeIndex,
+        isTimerMode: isTimerMode ?? this.isTimerMode,
       );
 }

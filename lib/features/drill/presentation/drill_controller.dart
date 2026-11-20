@@ -28,8 +28,9 @@ class DrillController extends Notifier<DrillState> {
     return engine.state;
   }
 
-  /// Melempar [NoActiveCombosException] bila tidak ada combo aktif.
-  Future<void> start() => ref.read(startDrillProvider).call();
+  /// Melempar [NoActiveCombosException] bila tidak ada combo aktif (pada mode combo).
+  Future<void> start({bool isTimerMode = false}) =>
+      ref.read(startDrillProvider).call(isTimerMode: isTimerMode);
 
   void pause() => ref.read(drillEngineProvider).pause();
   void resume() => ref.read(drillEngineProvider).resume();
