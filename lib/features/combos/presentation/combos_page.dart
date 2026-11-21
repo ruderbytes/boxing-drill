@@ -1,3 +1,4 @@
+import 'package:combo_caller/core/providers.dart';
 import 'package:combo_caller/core/router/app_router.dart';
 import 'package:combo_caller/features/combos/domain/entities/combo.dart';
 import 'package:combo_caller/features/combos/presentation/combo_providers.dart';
@@ -7,6 +8,25 @@ import 'package:combo_caller/features/settings/presentation/settings_providers.d
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+final comboTutorialProvider =
+    NotifierProvider<ComboTutorialNotifier, bool>(ComboTutorialNotifier.new);
+
+class ComboTutorialNotifier extends Notifier<bool> {
+  static const _key = 'tutorial.combo_swipe_seen';
+
+  @override
+  bool build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return prefs.getBool(_key) ?? false;
+  }
+
+  Future<void> dismiss() async {
+    state = true;
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setBool(_key, true);
+  }
+}
 
 class CombosPage extends ConsumerWidget {
   const CombosPage({super.key});
@@ -18,6 +38,7 @@ class CombosPage extends ConsumerWidget {
     final stance = settings?.stance ?? Stance.orthodox;
     final lang = settings?.voiceLanguage ?? VoiceLanguage.english;
     final isEn = lang == VoiceLanguage.english;
+    final hasSeenTutorial = ref.watch(comboTutorialProvider);
 
     return SafeArea(
       child: Padding(
@@ -33,7 +54,11 @@ class CombosPage extends ConsumerWidget {
                   : 'Susun urutan pukulan untuk dipanggil pelatih suara. Aktifkan combo yang mau dipakai latihan.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+
+            // Kartu Spotlight Tutorial pertama kali buka screen combos.
+            if (!hasSeenTutorial) _SwipeTutorialCard(isEn: isEn),
+
             Expanded(
               child: combos.when(
                 data: (list) => _ComboList(combos: list, stance: stance, language: lang),
@@ -62,6 +87,71 @@ class CombosPage extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu tutorial spotlight swipe-to-delete untuk pengguna baru.
+class _SwipeTutorialCard extends ConsumerWidget {
+  const _SwipeTutorialCard({required this.isEn});
+
+  final bool isEn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.swipe_left_rounded, color: scheme.primary, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isEn ? 'Tip: Swipe to Delete' : 'Tips: Usap untuk Menghapus',
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isEn
+                      ? 'Swipe left on any combo item to delete it.'
+                      : 'Usap (swipe) item combo ke arah kiri untuk menghapusnya.',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            onPressed: () => ref.read(comboTutorialProvider.notifier).dismiss(),
+            icon: Icon(Icons.close_rounded, size: 20, color: scheme.onSurfaceVariant),
+            tooltip: isEn ? 'Dismiss' : 'Tutup',
+          ),
+        ],
       ),
     );
   }
