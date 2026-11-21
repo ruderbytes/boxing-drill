@@ -312,13 +312,8 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
           ),
           const SizedBox(height: 20),
 
-          Container(
-              child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-
-              // Month Navigation Header (Title rata kiri, Tombol Navigasi rata kanan)
-              Row(
+          // Month Navigation Header (Title rata kiri, Tombol Navigasi rata kanan)
+          Row(
                 children: [
                   Text(
                     monthTitle,
@@ -362,7 +357,6 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                         ),
                       ),
                     ),
-                  const Expanded(child: SizedBox()),
                 ],
               ),
               const SizedBox(height: 10),
@@ -409,15 +403,15 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                                       child: hasWorkout
                                           ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.black)
                                           : Text(
-                                        '${cellDate.day}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: isToday || hasWorkout ? FontWeight.w800 : FontWeight.w500,
-                                          color: !isCurrentMonth
-                                              ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
-                                              : (hasWorkout ? Colors.black : scheme.onSurface),
-                                        ),
-                                      ),
+                                              '${cellDate.day}',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: isToday || hasWorkout ? FontWeight.w800 : FontWeight.w500,
+                                                color: !isCurrentMonth
+                                                    ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
+                                                    : (hasWorkout ? Colors.black : scheme.onSurface),
+                                              ),
+                                            ),
                                     ),
                                   ),
                                 );
@@ -431,10 +425,8 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                 ),
               ],
             ],
-          ))
-        ],
-      ),
-    );
+          ),
+        );
   }
 }
 
