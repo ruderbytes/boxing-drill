@@ -197,38 +197,6 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                           ),
                         ),
                         const SizedBox(height: 12),
-
-                        // Garis-garis aksen bawah pill
-                        Column(
-                          children: [
-                            Container(
-                              width: 160,
-                              height: 2,
-                              decoration: BoxDecoration(
-                                color: palette.outline.withValues(alpha: 0.4),
-                                borderRadius: BorderRadius.circular(1),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              width: 110,
-                              height: 2,
-                              decoration: BoxDecoration(
-                                color: palette.outline.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(1),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              width: 60,
-                              height: 2,
-                              decoration: BoxDecoration(
-                                color: palette.outline.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(1),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   _ => Center(
@@ -898,7 +866,7 @@ class _BigTimer extends StatelessWidget {
       text,
       style: TextStyle(
         color: palette.ink,
-        fontSize: 72,
+        fontSize: 96,
         fontWeight: FontWeight.w800,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
@@ -1050,7 +1018,7 @@ class _TimerControls extends StatelessWidget {
             background: palette.primary,
             foreground: palette.onPrimary,
             icon: Icons.refresh,
-            label: isEn ? 'START TIMER' : 'MULAI TIMER',
+            label: isEn ? 'START' : 'MULAI',
           ),
           const SizedBox(height: 10),
           _pill(
@@ -1071,7 +1039,7 @@ class _TimerControls extends StatelessWidget {
         background: palette.primary,
         foreground: palette.onPrimary,
         icon: Icons.play_arrow,
-        label: isEn ? 'START TIMER' : 'MULAI TIMER',
+        label: isEn ? 'START' : 'MULAI',
       );
     }
     return Row(
