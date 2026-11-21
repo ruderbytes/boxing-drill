@@ -315,6 +315,7 @@ class _SettingsForm extends ConsumerWidget {
   void _showThemePicker(BuildContext context, WidgetRef ref, ThemeMode current, bool isEn) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -380,6 +381,7 @@ class _SettingsForm extends ConsumerWidget {
   void _showLanguagePicker(BuildContext context, WidgetRef ref, VoiceLanguage current, bool isEn) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
