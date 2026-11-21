@@ -54,8 +54,9 @@ class CombosPage extends ConsumerWidget {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 56),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.3),
                 ),
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add, size: 22),
                 label: Text(isEn ? 'ADD COMBO' : 'TAMBAH COMBO'),
               ),
             ),
