@@ -22,6 +22,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         rounds: (m['rounds'] as num?)?.toInt() ?? defaults.rounds,
         roundSeconds: (m['roundSeconds'] as num?)?.toInt() ?? defaults.roundSeconds,
         restSeconds: (m['restSeconds'] as num?)?.toInt() ?? defaults.restSeconds,
+        prepSeconds: (m['prepSeconds'] as num?)?.toInt() ?? defaults.prepSeconds,
         comboPauseSeconds:
             (m['comboPauseSeconds'] as num?)?.toDouble() ?? defaults.comboPauseSeconds,
         punchGapSeconds:
@@ -37,6 +38,8 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
             (m['timerRoundSeconds'] as num?)?.toInt() ?? defaults.timerRoundSeconds,
         timerRestSeconds:
             (m['timerRestSeconds'] as num?)?.toInt() ?? defaults.timerRestSeconds,
+        timerPrepSeconds:
+            (m['timerPrepSeconds'] as num?)?.toInt() ?? defaults.timerPrepSeconds,
       );
     } on Object {
       return defaults;
@@ -51,6 +54,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         'rounds': s.rounds,
         'roundSeconds': s.roundSeconds,
         'restSeconds': s.restSeconds,
+        'prepSeconds': s.prepSeconds,
         'comboPauseSeconds': s.comboPauseSeconds,
         'punchGapSeconds': s.punchGapSeconds,
         'speechRate': s.speechRate,
@@ -61,6 +65,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         'timerRounds': s.timerRounds,
         'timerRoundSeconds': s.timerRoundSeconds,
         'timerRestSeconds': s.timerRestSeconds,
+        'timerPrepSeconds': s.timerPrepSeconds,
       }),
     );
   }

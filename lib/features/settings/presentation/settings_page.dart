@@ -178,6 +178,16 @@ class _SettingsForm extends ConsumerWidget {
                     notifier.change((s) => s.copyWith(restSeconds: v.round())),
               ),
               _SliderTile(
+                label: isEn ? 'Preparation time' : 'Waktu persiapan',
+                valueText: '${settings.prepSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.prepSeconds.toDouble(),
+                min: 0,
+                max: 30,
+                divisions: 30,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(prepSeconds: v.round())),
+              ),
+              _SliderTile(
                 label: isEn ? 'Pause between combos' : 'Jeda antar combo',
                 valueText:
                     '${settings.comboPauseSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
@@ -268,6 +278,16 @@ class _SettingsForm extends ConsumerWidget {
                 divisions: 36,
                 onChanged: (v) =>
                     notifier.change((s) => s.copyWith(timerRestSeconds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Preparation time' : 'Waktu persiapan',
+                valueText: '${settings.timerPrepSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.timerPrepSeconds.toDouble(),
+                min: 0,
+                max: 30,
+                divisions: 30,
+                onChanged: (v) =>
+                    notifier.change((s) => s.copyWith(timerPrepSeconds: v.round())),
               ),
             ],
           ),

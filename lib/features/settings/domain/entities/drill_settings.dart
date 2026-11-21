@@ -19,6 +19,7 @@ class DrillSettings {
     this.rounds = 3,
     this.roundSeconds = 180,
     this.restSeconds = 60,
+    this.prepSeconds = 5,
     this.comboPauseSeconds = 2.0,
     this.punchGapSeconds = 0.6,
     this.speechRate = 1.1,
@@ -29,12 +30,14 @@ class DrillSettings {
     this.timerRounds = 5,
     this.timerRoundSeconds = 120,
     this.timerRestSeconds = 30,
+    this.timerPrepSeconds = 5,
   });
 
   // Pengaturan mode Combo
   final int rounds;
   final int roundSeconds;
   final int restSeconds;
+  final int prepSeconds;
 
   final double comboPauseSeconds;
   final double punchGapSeconds;
@@ -48,6 +51,7 @@ class DrillSettings {
   final int timerRounds;
   final int timerRoundSeconds;
   final int timerRestSeconds;
+  final int timerPrepSeconds;
 
   Duration get comboPause => _seconds(comboPauseSeconds);
   Duration get punchGap => _seconds(punchGapSeconds);
@@ -61,6 +65,7 @@ class DrillSettings {
           rounds: timerRounds,
           roundSeconds: timerRoundSeconds,
           restSeconds: timerRestSeconds,
+          prepSeconds: timerPrepSeconds,
         )
       : this;
 
@@ -68,6 +73,7 @@ class DrillSettings {
     int? rounds,
     int? roundSeconds,
     int? restSeconds,
+    int? prepSeconds,
     double? comboPauseSeconds,
     double? punchGapSeconds,
     double? speechRate,
@@ -78,11 +84,13 @@ class DrillSettings {
     int? timerRounds,
     int? timerRoundSeconds,
     int? timerRestSeconds,
+    int? timerPrepSeconds,
   }) =>
       DrillSettings(
         rounds: rounds ?? this.rounds,
         roundSeconds: roundSeconds ?? this.roundSeconds,
         restSeconds: restSeconds ?? this.restSeconds,
+        prepSeconds: prepSeconds ?? this.prepSeconds,
         comboPauseSeconds: comboPauseSeconds ?? this.comboPauseSeconds,
         punchGapSeconds: punchGapSeconds ?? this.punchGapSeconds,
         speechRate: speechRate ?? this.speechRate,
@@ -93,5 +101,6 @@ class DrillSettings {
         timerRounds: timerRounds ?? this.timerRounds,
         timerRoundSeconds: timerRoundSeconds ?? this.timerRoundSeconds,
         timerRestSeconds: timerRestSeconds ?? this.timerRestSeconds,
+        timerPrepSeconds: timerPrepSeconds ?? this.timerPrepSeconds,
       );
 }

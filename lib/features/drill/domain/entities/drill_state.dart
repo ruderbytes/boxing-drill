@@ -2,7 +2,7 @@ import 'package:combo_caller/features/combos/domain/entities/combo.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:flutter/foundation.dart';
 
-enum DrillPhase { idle, work, rest, finished }
+enum DrillPhase { idle, prep, work, rest, finished }
 
 /// Masukan untuk satu sesi drill.
 @immutable
@@ -44,7 +44,10 @@ class DrillState {
   final int activeIndex;
   final bool isTimerMode;
 
-  bool get isActive => phase == DrillPhase.work || phase == DrillPhase.rest;
+  bool get isActive =>
+      phase == DrillPhase.prep ||
+      phase == DrillPhase.work ||
+      phase == DrillPhase.rest;
 
   DrillState copyWith({
     DrillPhase? phase,

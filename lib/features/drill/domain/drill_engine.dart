@@ -104,6 +104,16 @@ class DrillEngine {
     final combos = config.combos;
     var cursor = 0;
 
+    if (s.prepSeconds > 0 && !_stopped) {
+      _enter(DrillPhase.prep, 1, s, Duration(seconds: s.prepSeconds), isTimerMode: config.isTimerMode);
+      _startClock();
+      if (s.vibration) _haptic(HapticFeedback.mediumImpact);
+      while (!_stopped && _remaining > Duration.zero) {
+        await _sleep(const Duration(milliseconds: 100));
+      }
+      if (_stopped) return;
+    }
+
     for (var round = 1; round <= s.rounds && !_stopped; round++) {
       _enter(DrillPhase.work, round, s, Duration(seconds: s.roundSeconds), isTimerMode: config.isTimerMode);
       _startClock();

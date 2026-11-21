@@ -86,6 +86,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
     final isEn = settings.voiceLanguage == VoiceLanguage.english;
 
     final phaseSeconds = switch (drill.phase) {
+      DrillPhase.prep => activeSettings.prepSeconds,
       DrillPhase.work => activeSettings.roundSeconds,
       DrillPhase.rest => activeSettings.restSeconds,
       _ => 0,
@@ -204,9 +205,11 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         progress: elapsedFraction,
                         palette: palette,
                         timerText: formatClock(remaining),
-                        roundText: drill.phase == DrillPhase.rest
-                            ? (isEn ? 'Rest' : 'Istirahat')
-                            : (isEn ? 'Round ${drill.round}' : 'Ronde ${drill.round}'),
+                        roundText: drill.phase == DrillPhase.prep
+                            ? (isEn ? 'Get Ready' : 'Persiapan')
+                            : drill.phase == DrillPhase.rest
+                                ? (isEn ? 'Rest' : 'Istirahat')
+                                : (isEn ? 'Round ${drill.round}' : 'Ronde ${drill.round}'),
                         isRest: drill.phase == DrillPhase.rest,
                       ),
                     ),
@@ -350,6 +353,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
     final suffix = s.paused ? (isEn ? ' (paused)' : ' (dijeda)') : '';
     return switch (s.phase) {
       DrillPhase.idle => isEn ? 'Ready for drill' : 'Siap latihan',
+      DrillPhase.prep => isEn ? 'Get Ready$suffix' : 'Persiapan$suffix',
       DrillPhase.work => isEn
           ? 'Round ${s.round} of ${s.totalRounds}$suffix'
           : 'Ronde ${s.round} dari ${s.totalRounds}$suffix',
@@ -363,6 +367,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
   /// Label kecil di dalam lingkaran.
   static String _ringLabel(DrillState s, bool isEn) {
     if (s.paused) return isEn ? 'PAUSED' : 'DIJEDA';
+    if (s.phase == DrillPhase.prep) return isEn ? 'GET READY' : 'PERSIAPAN';
     if (s.phase == DrillPhase.rest) return isEn ? 'NEXT COMBO' : 'COMBO BERIKUTNYA';
     return isEn
         ? 'PUNCH ${s.activeIndex + 1} OF ${s.combo?.punches.length ?? 0}'
@@ -371,6 +376,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
 
   /// Kode pukulan di dalam lingkaran.
   static String _ringCode(DrillState s) {
+    if (s.phase == DrillPhase.prep) return formatClock(s.remaining);
     if (s.phase == DrillPhase.rest) return 'REST';
     final combo = s.combo;
     if (combo == null) return '';
@@ -380,6 +386,10 @@ class _DrillPageState extends ConsumerState<DrillPage> {
 
   /// Nama pukulan di dalam lingkaran.
   static String _ringName(DrillState s, DrillSettings settings) {
+    final isEn = settings.voiceLanguage == VoiceLanguage.english;
+    if (s.phase == DrillPhase.prep) {
+      return isEn ? 'Get into position' : 'Siapkan posisi kuda-kuda';
+    }
     final combo = s.combo;
     if (combo == null) return '';
     final cues = combo.punches.map((p) => VoiceCue.of(p, settings.stance).text).join(' · ');

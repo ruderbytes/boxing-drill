@@ -52,9 +52,11 @@ class DrillController extends Notifier<DrillState> {
             title: 'Ronde ${next.round} dari ${next.totalRounds}',
             subtitle: next.paused
                 ? 'Dijeda'
-                : next.phase == DrillPhase.work
-                    ? 'Latihan'
-                    : 'Istirahat',
+                : next.phase == DrillPhase.prep
+                    ? 'Persiapan'
+                    : next.phase == DrillPhase.work
+                        ? 'Latihan'
+                        : 'Istirahat',
             playing: !next.paused,
           ),
     );
