@@ -6,6 +6,7 @@ import 'package:combo_caller/features/drill/domain/entities/drill_state.dart';
 import 'package:combo_caller/features/drill/domain/entities/voice_cue.dart';
 import 'package:combo_caller/features/drill/domain/ports/drill_ports.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
+import 'package:flutter/services.dart';
 
 /// Mesin drill: menjalankan ronde, memanggil combo, dan mengelola pause/stop.
 /// Murni Dart; semua efek samping lewat port.
@@ -106,6 +107,7 @@ class DrillEngine {
     for (var round = 1; round <= s.rounds && !_stopped; round++) {
       _enter(DrillPhase.work, round, s, Duration(seconds: s.roundSeconds), isTimerMode: config.isTimerMode);
       _startClock();
+      if (s.vibration) _haptic(HapticFeedback.heavyImpact);
       unawaited(_bell.ring());
       unawaited(_voice.announceRound(round));
 
@@ -124,12 +126,14 @@ class DrillEngine {
       if (_stopped) return;
 
       _clockActive = false;
+      if (s.vibration) _haptic(HapticFeedback.heavyImpact);
       unawaited(_bell.ring());
 
       final hasNextRound = round < s.rounds;
       if (hasNextRound && s.restSeconds > 0) {
         _enter(DrillPhase.rest, round, s, Duration(seconds: s.restSeconds), isTimerMode: config.isTimerMode);
         _startClock();
+        if (s.vibration) _haptic(HapticFeedback.mediumImpact);
         while (!_stopped && _remaining > Duration.zero) {
           await _sleep(const Duration(milliseconds: 100));
         }
@@ -137,6 +141,7 @@ class DrillEngine {
     }
     if (!_stopped) {
       _clockActive = false;
+      if (s.vibration) _haptic(HapticFeedback.vibrate);
       unawaited(_voice.announceFinish());
     }
   }
@@ -149,6 +154,7 @@ class DrillEngine {
       if (_stopped) return;
 
       _emit(_state.copyWith(activeIndex: i));
+      if (s.vibration) _haptic(HapticFeedback.selectionClick);
       await _voice.speak(VoiceCue.of(combo.punches[i], s.stance), rate: s.speechRate);
 
       // Ucapan terpotong oleh pause: ulangi pukulan yang sama setelah lanjut.
@@ -218,6 +224,14 @@ class DrillEngine {
   void _releaseGate() {
     _resumeSignal?.complete();
     _resumeSignal = null;
+  }
+
+  void _haptic(Future<void> Function() action) {
+    try {
+      unawaited(action());
+    } on Object {
+      // Ignored in unit tests or devices without haptic engine
+    }
   }
 
   void _emit(DrillState next) {

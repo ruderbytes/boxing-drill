@@ -6,7 +6,6 @@ abstract final class AppTheme {
   // Token warna desain.
   static const _primaryLight = Color(0xFFD00000);
   static const _primaryDark = Color(0xFFFF4B4B);
-  static const _onPrimaryDark = Color(0xFF2B0505);
   static const _bgLight = Color(0xFFEEF1F5);
   static const _bgDark = Color(0xFF0E0F11);
   static const _surfaceLight = Color(0xFFFFFFFF);
@@ -44,7 +43,7 @@ abstract final class AppTheme {
     final scheme = base.copyWith(
       // Primary sesuai desain.
       primary: isLight ? _primaryLight : _primaryDark,
-      onPrimary: isLight ? Colors.white : _onPrimaryDark,
+      onPrimary: Colors.white,
       // Permukaan netral sesuai desain: kartu putih (light) / abu gelap (dark).
       surface: isLight ? _surfaceLight : _surfaceDark,
       onSurface: isLight ? _inkLight : _inkDark,

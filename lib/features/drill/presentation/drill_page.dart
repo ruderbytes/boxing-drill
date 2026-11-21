@@ -51,7 +51,7 @@ class _Palette {
         )
       : const _Palette(
           primary: Color(0xFFFF4B4B),
-          onPrimary: Color(0xFF2B0505),
+          onPrimary: Colors.white,
           restPrimary: Color(0xFF22C55E),
           bg: Color(0xFF0E0F11),
           surface: Color(0xFF1B1E22),

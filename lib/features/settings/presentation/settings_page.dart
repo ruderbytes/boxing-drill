@@ -494,7 +494,7 @@ class _DrillModeSwitcher extends StatelessWidget {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
-    final onPrimaryColor = isDark ? const Color(0xFF2B0505) : Colors.white;
+    const onPrimaryColor = Colors.white;
     final surfaceColor = scheme.surfaceContainerLow;
     final inkDimColor = scheme.onSurfaceVariant;
 

@@ -39,6 +39,8 @@ class FakeBell implements BellPlayer {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   final combos = [
     const Combo(id: 'a', punches: [Punch.jab, Punch.cross]),
   ];
