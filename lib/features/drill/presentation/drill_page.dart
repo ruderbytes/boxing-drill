@@ -83,6 +83,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
         : _selectedTab;
 
     final activeSettings = settings.forMode(currentTab == DrillTab.timer);
+    final isEn = settings.voiceLanguage == VoiceLanguage.english;
 
     final phaseSeconds = switch (drill.phase) {
       DrillPhase.work => activeSettings.roundSeconds,
@@ -117,7 +118,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
             if (drill.phase != DrillPhase.finished) ...[
               Text(
                 currentTab == DrillTab.timer
-                    ? 'Latihan Timer'
+                    ? (drill.isActive ? _title(drill) : 'Latihan Timer')
                     : _title(drill),
                 style: TextStyle(
                   color: palette.ink,
@@ -142,6 +143,12 @@ class _DrillPageState extends ConsumerState<DrillPage> {
             // Content berdasarkan Tab
             if (currentTab == DrillTab.timer) ...[
               // TAB TIMER (Mode Murni Timer tanpa Voice Combo)
+              if (drill.isActive && !drill.paused)
+                _RoundProgress(
+                  fraction: elapsedFraction,
+                  palette: palette,
+                  isRest: drill.phase == DrillPhase.rest,
+                ),
               Expanded(
                 child: switch (drill.phase) {
                   DrillPhase.finished => _FinishedSummary(
@@ -153,16 +160,14 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                       streak: streak,
                       palette: palette,
                     ),
-                  _ => Column(
+                  DrillPhase.idle => Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Angka Timer Besar
+                        // Angka Timer Besar saat idle
                         Text(
                           formatClock(remaining),
                           style: TextStyle(
-                            color: drill.phase == DrillPhase.rest
-                                ? palette.restPrimary
-                                : palette.ink,
+                            color: palette.ink,
                             fontSize: 96,
                             fontWeight: FontWeight.w800,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -180,11 +185,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                             border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
                           ),
                           child: Text(
-                            drill.isActive
-                                ? (drill.phase == DrillPhase.rest
-                                    ? 'Istirahat · Ronde berikutnya ${drill.round + 1} · tanpa voice combo'
-                                    : 'Ronde ${drill.round} dari ${drill.totalRounds} · tanpa voice combo')
-                                : '${activeSettings.rounds} ronde · ${formatClock(Duration(seconds: activeSettings.roundSeconds))} · tanpa voice combo',
+                            '${activeSettings.rounds} ronde · ${formatClock(Duration(seconds: activeSettings.roundSeconds))} · tanpa voice combo',
                             style: TextStyle(
                               color: palette.ink,
                               fontSize: 13,
@@ -226,6 +227,17 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                           ],
                         ),
                       ],
+                    ),
+                  _ => Center(
+                      child: _TimerCircleOnly(
+                        progress: elapsedFraction,
+                        palette: palette,
+                        timerText: formatClock(remaining),
+                        roundText: drill.phase == DrillPhase.rest
+                            ? (isEn ? 'Rest' : 'Istirahat')
+                            : (isEn ? 'Round ${drill.round}' : 'Ronde ${drill.round}'),
+                        isRest: drill.phase == DrillPhase.rest,
+                      ),
                     ),
                 },
               ),
@@ -606,6 +618,83 @@ class _RoundProgress extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Lingkaran progress untuk mode Timer saat latihan berjalan (menampilkan teks ronde/istirahat di dalam lingkaran).
+class _TimerCircleOnly extends StatelessWidget {
+  const _TimerCircleOnly({
+    required this.progress,
+    required this.palette,
+    required this.timerText,
+    required this.roundText,
+    this.isRest = false,
+  });
+
+  final double progress;
+  final _Palette palette;
+  final String timerText;
+  final String roundText;
+  final bool isRest;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor = isRest ? palette.restPrimary : palette.primary;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 280,
+          height: 280,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _RingPainter(
+                    progress: progress,
+                    track: palette.outline,
+                    arc: activeColor,
+                  ),
+                ),
+              ),
+              Container(
+                width: 256,
+                height: 256,
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(24),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    roundText,
+                    style: TextStyle(
+                      color: activeColor == palette.restPrimary ? activeColor : palette.ink,
+                      fontSize: 50,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          timerText,
+          style: TextStyle(
+            color: activeColor == palette.restPrimary ? activeColor : palette.ink,
+            fontSize: 60,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
     );
   }
 }
