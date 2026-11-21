@@ -1,5 +1,6 @@
 import 'package:combo_caller/features/combos/presentation/combo_builder_page.dart';
 import 'package:combo_caller/features/combos/presentation/combos_page.dart';
+import 'package:combo_caller/features/drill/presentation/drill_controller.dart';
 import 'package:combo_caller/features/drill/presentation/drill_page.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/presentation/settings_page.dart';
@@ -46,19 +47,23 @@ class _HomeShell extends ConsumerWidget {
     final index = _paths.indexOf(path).clamp(0, _paths.length - 1);
     final lang = ref.watch(settingsProvider).value?.voiceLanguage ?? VoiceLanguage.english;
     final isEn = lang == VoiceLanguage.english;
+    final drill = ref.watch(drillControllerProvider);
+    final isDrillActive = drill.isActive;
 
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (i) => context.go(_paths[i]),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.sports_mma), label: isEn ? 'Drill' : 'Latihan'),
-          NavigationDestination(icon: const Icon(Icons.list_alt), label: isEn ? 'Combos' : 'Combo'),
-          NavigationDestination(icon: const Icon(Icons.bar_chart), label: isEn ? 'Stats' : 'Statistik'),
-          NavigationDestination(icon: const Icon(Icons.tune), label: isEn ? 'Settings' : 'Pengaturan'),
-        ],
-      ),
+      bottomNavigationBar: isDrillActive
+          ? null
+          : NavigationBar(
+              selectedIndex: index,
+              onDestinationSelected: (i) => context.go(_paths[i]),
+              destinations: [
+                NavigationDestination(icon: const Icon(Icons.sports_mma), label: isEn ? 'Drill' : 'Latihan'),
+                NavigationDestination(icon: const Icon(Icons.list_alt), label: isEn ? 'Combos' : 'Combo'),
+                NavigationDestination(icon: const Icon(Icons.bar_chart), label: isEn ? 'Stats' : 'Statistik'),
+                NavigationDestination(icon: const Icon(Icons.tune), label: isEn ? 'Settings' : 'Pengaturan'),
+              ],
+            ),
     );
   }
 }
