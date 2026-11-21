@@ -243,9 +243,62 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                     ),
                   _ => Center(
                       child: switch (drill.phase) {
-                        DrillPhase.idle => _BigTimer(
-                            text: formatClock(remaining),
-                            palette: palette,
+                        DrillPhase.idle => Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _BigTimer(
+                                text: formatClock(remaining),
+                                palette: palette,
+                              ),
+                              InkWell(
+                                onTap: () => context.go(AppRoutes.combos),
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: palette.surface,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        isEn
+                                            ? 'Drill combos are managed in Combos tab'
+                                            : 'Drill diambil dari tab Combo',
+                                        style: TextStyle(
+                                          color: palette.ink,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            isEn ? 'Tap to configure' : 'Ketuk untuk mengatur',
+                                            style: TextStyle(
+                                              color: palette.primary,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            Icons.arrow_forward_ios_rounded,
+                                            size: 10,
+                                            color: palette.primary,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         _ => _TimerRing(
                             progress: elapsedFraction,
