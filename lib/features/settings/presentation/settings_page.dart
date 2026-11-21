@@ -271,44 +271,6 @@ class _SettingsForm extends ConsumerWidget {
               ),
             ],
           ),
-        const SizedBox(height: 10),
-
-        // Vibrasi (kedua mode).
-        _SectionCard(
-          title: isEn ? 'Vibration' : 'Vibrasi',
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(isEn ? 'Haptic feedback' : 'Getaran'),
-                        Text(
-                          isEn
-                              ? 'Vibrate on punch changes and rounds.'
-                              : 'Getar saat pergantian pukulan dan ronde.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    value: settings.vibration,
-                    onChanged: (v) =>
-                        notifier.change((s) => s.copyWith(vibration: v)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
 
         // Suara & Kuda-kuda (khusus mode Combo).
         if (drillMode == DrillMode.combo) ...[
