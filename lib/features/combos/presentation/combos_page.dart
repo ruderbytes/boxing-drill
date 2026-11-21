@@ -45,6 +45,7 @@ class CombosPage extends ConsumerWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
             // Pembuka Combo Builder (full screen).
             SizedBox(
               width: double.infinity,
@@ -89,6 +90,7 @@ class _ComboList extends ConsumerWidget {
       );
     }
     return ListView.separated(
+      padding: const EdgeInsets.only(bottom: 24),
       itemCount: combos.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
