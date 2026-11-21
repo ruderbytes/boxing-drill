@@ -55,8 +55,8 @@ class StatsPage extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                tooltip: isEn ? 'This month\'s summary' : 'Ringkasan bulan ini',
-                onPressed: () => _showMonthSummary(context, ref, lang),
+                tooltip: isEn ? 'Calendar & Streaks' : 'Kalender & Streaks',
+                onPressed: () => _showCalendarSheet(context, ref, lang),
                 icon: const Icon(Icons.calendar_month_outlined),
               ),
             ],
@@ -105,46 +105,18 @@ class StatsPage extends ConsumerWidget {
     );
   }
 
-  void _showMonthSummary(BuildContext context, WidgetRef ref, VoiceLanguage lang) {
-    final statsMap = ref.read(dailyStatsProvider);
-    final now = DateTime.now();
-    final isEn = lang == VoiceLanguage.english;
-    final monthDays = [
-      for (var d = 1; d <= now.day; d++)
-        (
-          DateTime(now.year, now.month, d),
-          statsMap[_keyOf(DateTime(now.year, now.month, d))] ?? const DayStat()
-        ),
-    ];
-    final totals = totalsFor(monthDays);
-    final activeDays = monthDays.where((e) => e.$2.sessions > 0).length;
-    showDialog<void>(
+  void _showCalendarSheet(BuildContext context, WidgetRef ref, VoiceLanguage lang) {
+    showModalBottomSheet<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(isEn ? 'This Month' : 'Bulan ini'),
-        content: Text(
-          isEn
-              ? '$activeDays workout days\n'
-                '${totals.sessions} sessions\n'
-                '${totals.rounds} rounds\n'
-                '${totals.punches} punches'
-              : '$activeDays hari latihan\n'
-                '${totals.sessions} sesi\n'
-                '${totals.rounds} ronde\n'
-                '${totals.punches} pukulan',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(isEn ? 'Close' : 'Tutup'),
-          ),
-        ],
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CalendarModalSheet(
+        initialMonth: DateTime.now(),
+        isEn: lang == VoiceLanguage.english,
       ),
     );
   }
-
-  static String _keyOf(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   static String _formatDate(DateTime d, VoiceLanguage lang) {
     final isEn = lang == VoiceLanguage.english;
@@ -155,6 +127,335 @@ class StatsPage extends ConsumerWidget {
         ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
         : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     return '${days[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+}
+
+/// Modal Sheet Kalender untuk menampilkan Streaks dan Riwayat Drill harian.
+class _CalendarModalSheet extends ConsumerStatefulWidget {
+  const _CalendarModalSheet({
+    required this.initialMonth,
+    required this.isEn,
+  });
+
+  final DateTime initialMonth;
+  final bool isEn;
+
+  @override
+  ConsumerState<_CalendarModalSheet> createState() => _CalendarModalSheetState();
+}
+
+class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
+  late DateTime _focusedMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusedMonth = DateTime(widget.initialMonth.year, widget.initialMonth.month);
+  }
+
+  void _prevMonth() {
+    setState(() {
+      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1);
+    });
+  }
+
+  void _nextMonth() {
+    setState(() {
+      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1);
+    });
+  }
+
+  static String _dayKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static const _monthNamesEn = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  static const _monthNamesId = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final statsMap = ref.watch(dailyStatsProvider);
+    final isEn = widget.isEn;
+
+    final today = DateTime.now();
+    final todayDate = DateTime(today.year, today.month, today.day);
+
+    // Calculate start of grid (Monday of first week)
+    final firstDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+    final startOfGrid = firstDayOfMonth.subtract(Duration(days: firstDayOfMonth.weekday - 1));
+
+    // Calculate streak stats
+    final streak = streakDays(statsMap);
+    final streakWeeks = (streak / 7).ceil();
+
+    // Active days in this month
+    final lastDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
+    var monthActiveCount = 0;
+    for (var d = 1; d <= lastDayOfMonth.day; d++) {
+      final key = _dayKey(DateTime(_focusedMonth.year, _focusedMonth.month, d));
+      if ((statsMap[key]?.sessions ?? 0) > 0) {
+        monthActiveCount++;
+      }
+    }
+
+    final monthTitle = '${(isEn ? _monthNamesEn : _monthNamesId)[_focusedMonth.month - 1]} ${_focusedMonth.year}';
+    final weekHeaders = isEn ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Drag handle
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Wording Headline & Subtitle
+          RichText(
+            text: TextSpan(
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
+                height: 1.15,
+              ),
+              children: [
+                TextSpan(
+                  text: isEn
+                      ? (streak > 0 ? "You're on a\n" : 'Start your\n')
+                      : (streak > 0 ? 'Kamu sedang dalam\n' : 'Mulai\n'),
+                ),
+                TextSpan(
+                  text: isEn
+                      ? (streak > 0 ? '$streak-day ' : 'first ')
+                      : (streak > 0 ? 'streak $streak hari' : 'streak pertama kamu'),
+                  style: TextStyle(color: scheme.primary),
+                ),
+                if (isEn)
+                  TextSpan(text: streak > 0 ? 'streak' : 'streak'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isEn
+                ? (streak > 0
+                    ? "Keep it up! Follow your plan every day and don't let your streak reset."
+                    : 'Complete a workout today to build your streak and stay consistent.')
+                : (streak > 0
+                    ? 'Pertahankan! Latihan setiap hari dan jangan biarkan streak kamu terputus.'
+                    : 'Selesaikan latihan hari ini untuk mulai membangun streak harian kamu.'),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Your streak & Streak activities row
+          Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEn ? 'Your streak' : 'Streak kamu',
+                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    streakWeeks > 0
+                        ? '$streakWeeks ${isEn ? 'weeks' : 'minggu'}'
+                        : '$streak ${isEn ? 'days' : 'hari'}',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 32),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEn ? 'Streak activities' : 'Aktivitas streak',
+                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$monthActiveCount',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Month Navigation Header (di bawah wording & ringkasan streak)
+          Row(
+            children: [
+              Text(
+                monthTitle,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                onPressed: _prevMonth,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                onPressed: _nextMonth,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Weekday Header Row (M T W T F S S + 8th column)
+          Row(
+            children: [
+              for (var col = 0; col < 7; col++)
+                Expanded(
+                  child: Text(
+                    weekHeaders[col],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              const Expanded(child: SizedBox()),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Calendar Grid (Week Rows)
+          for (var weekRow = 0; weekRow < 5; weekRow++) ...[
+            Builder(
+              builder: (context) {
+                var weekActiveCount = 0;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      // 7 Day Cells
+                      for (var dayCol = 0; dayCol < 7; dayCol++) ...[
+                        Builder(
+                          builder: (context) {
+                            final cellDate = startOfGrid.add(Duration(days: weekRow * 7 + dayCol));
+                            final isCurrentMonth = cellDate.month == _focusedMonth.month;
+                            final isToday = cellDate.year == todayDate.year &&
+                                cellDate.month == todayDate.month &&
+                                cellDate.day == todayDate.day;
+                            final key = _dayKey(cellDate);
+                            final dayStat = statsMap[key] ?? const DayStat();
+                            final hasWorkout = dayStat.sessions > 0 || dayStat.rounds > 0;
+
+                            if (hasWorkout) weekActiveCount++;
+
+                            return Expanded(
+                              child: Center(
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: hasWorkout
+                                        ? Colors.white
+                                        : (isToday ? Colors.transparent : scheme.surfaceContainerHighest.withValues(alpha: 0.5)),
+                                    border: isToday
+                                        ? Border.all(color: Colors.white, width: 2)
+                                        : null,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: hasWorkout
+                                      ? const Icon(Icons.sports_mma_rounded, size: 18, color: Colors.black)
+                                      : Text(
+                                          '${cellDate.day}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: isToday || hasWorkout ? FontWeight.w800 : FontWeight.w500,
+                                            color: !isCurrentMonth
+                                                ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
+                                                : (hasWorkout ? Colors.black : scheme.onSurface),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                      // 8th Column: Rightmost Week Streak Badge
+                      Expanded(
+                        child: Center(
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: weekActiveCount > 0
+                                  ? scheme.surfaceContainerHighest
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: weekActiveCount > 0 ? scheme.outlineVariant : scheme.outline.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: weekActiveCount > 0
+                                ? Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(Icons.local_fire_department_rounded, size: 14, color: Color(0xFFFF4B4B)),
+                                      Text(
+                                        '$weekActiveCount',
+                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                                      ),
+                                    ],
+                                  )
+                                : Icon(Icons.circle_outlined, size: 16, color: scheme.outline.withValues(alpha: 0.4)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 
