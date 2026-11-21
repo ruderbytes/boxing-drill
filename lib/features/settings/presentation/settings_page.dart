@@ -51,55 +51,64 @@ class _SettingsForm extends ConsumerWidget {
               : 'Sesuaikan drill, ritme, dan pelatih suara kamu.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        const SizedBox(height: 12),
-        // Tampilan: mode terang / gelap / ikut sistem (di atas tab Combo / Timer).
-        _SectionCard(
-          title: isEn ? 'Appearance' : 'Tampilan',
-          children: [
-            SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(
-                    value: ThemeMode.system,
-                    label: Text(isEn ? 'System' : 'Sistem')),
-                ButtonSegment(
-                    value: ThemeMode.light,
-                    label: Text(isEn ? 'Light' : 'Terang')),
-                ButtonSegment(
-                    value: ThemeMode.dark,
-                    label: Text(isEn ? 'Dark' : 'Gelap')),
-              ],
-              selected: {themeMode},
-              onSelectionChanged: (mode) =>
-                  ref.read(themeModeProvider.notifier).setMode(mode.first),
-            ),
-          ],
+        const SizedBox(height: 16),
+
+        // Card Gabungan: Tampilan (Theme), Bahasa (Language), dan Tentang (About)
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            children: [
+              _AppSettingTile(
+                icon: Icons.wb_sunny_outlined,
+                title: isEn ? 'Theme' : 'Tampilan',
+                valueText: switch (themeMode) {
+                  ThemeMode.system => isEn ? 'System' : 'Sistem',
+                  ThemeMode.light => isEn ? 'Light' : 'Terang',
+                  ThemeMode.dark => isEn ? 'Dark' : 'Gelap',
+                },
+                onTap: () => _showThemePicker(context, ref, themeMode, isEn),
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 14,
+                endIndent: 14,
+                color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+              _AppSettingTile(
+                icon: Icons.translate_rounded,
+                title: isEn ? 'Language' : 'Bahasa',
+                valueText: isEn ? 'English' : 'Bahasa Indonesia',
+                onTap: () => _showLanguagePicker(context, ref, settings.voiceLanguage, isEn),
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 14,
+                endIndent: 14,
+                color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+              _AppSettingTile(
+                icon: Icons.info_outline_rounded,
+                title: isEn ? 'About' : 'Tentang',
+                valueText: 'v1.0.0',
+                showChevron: false,
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
-        // Bahasa: kartu tersendiri di bawah Tampilan dan di atas tab Combo / Timer.
-        _SectionCard(
-          title: isEn ? 'Language' : 'Bahasa',
-          children: [
-            SegmentedButton<VoiceLanguage>(
-              segments: const [
-                ButtonSegment(
-                    value: VoiceLanguage.english, label: Text('English')),
-                ButtonSegment(
-                    value: VoiceLanguage.indonesian,
-                    label: Text('Indonesia')),
-              ],
-              selected: {settings.voiceLanguage},
-              onSelectionChanged: (v) =>
-                  notifier.change((s) => s.copyWith(voiceLanguage: v.first)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
+
         // Tab mode latihan: Combo / Timer (mengikuti desain canvas & screen drill).
         _DrillModeSwitcher(
           selected: drillMode,
           onChanged: (mode) =>
               ref.read(drillModeProvider.notifier).setMode(mode),
         ),
+
         // Section khusus mode Combo.
         if (drillMode == DrillMode.combo) ...[
           const SizedBox(height: 10),
@@ -132,6 +141,7 @@ class _SettingsForm extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 10),
+
         // Waktu & Ritme (khusus mode Combo).
         if (drillMode == DrillMode.combo)
           _SectionCard(
@@ -223,7 +233,7 @@ class _SettingsForm extends ConsumerWidget {
               ),
             ],
           ),
-        // const SizedBox(height: 100),
+
         // Waktu (khusus mode Timer): hanya durasi drill murni.
         if (drillMode == DrillMode.timer)
           _SectionCard(
@@ -262,6 +272,7 @@ class _SettingsForm extends ConsumerWidget {
             ],
           ),
         const SizedBox(height: 10),
+
         // Vibrasi (kedua mode).
         _SectionCard(
           title: isEn ? 'Vibration' : 'Vibrasi',
@@ -298,6 +309,7 @@ class _SettingsForm extends ConsumerWidget {
             ),
           ],
         ),
+
         // Suara & Kuda-kuda (khusus mode Combo).
         if (drillMode == DrillMode.combo) ...[
           const SizedBox(height: 10),
@@ -338,6 +350,125 @@ class _SettingsForm extends ConsumerWidget {
 
   static double _round1(double v) => (v * 10).round() / 10;
 
+  void _showThemePicker(BuildContext context, WidgetRef ref, ThemeMode current, bool isEn) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final notifier = ref.read(themeModeProvider.notifier);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Text(
+                    isEn ? 'Select Theme' : 'Pilih Tampilan',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.brightness_auto_outlined),
+                  title: Text(isEn ? 'System' : 'Sistem'),
+                  trailing: current == ThemeMode.system
+                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    notifier.setMode(ThemeMode.system);
+                    Navigator.pop(context);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.light_mode_outlined),
+                  title: Text(isEn ? 'Light' : 'Terang'),
+                  trailing: current == ThemeMode.light
+                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    notifier.setMode(ThemeMode.light);
+                    Navigator.pop(context);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.dark_mode_outlined),
+                  title: Text(isEn ? 'Dark' : 'Gelap'),
+                  trailing: current == ThemeMode.dark
+                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    notifier.setMode(ThemeMode.dark);
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showLanguagePicker(BuildContext context, WidgetRef ref, VoiceLanguage current, bool isEn) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final notifier = ref.read(settingsProvider.notifier);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Text(
+                    isEn ? 'Select Language' : 'Pilih Bahasa',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.language_rounded),
+                  title: const Text('English'),
+                  trailing: current == VoiceLanguage.english
+                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    notifier.change((s) => s.copyWith(voiceLanguage: VoiceLanguage.english));
+                    Navigator.pop(context);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.language_rounded),
+                  title: const Text('Bahasa Indonesia'),
+                  trailing: current == VoiceLanguage.indonesian
+                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    notifier.change((s) => s.copyWith(voiceLanguage: VoiceLanguage.indonesian));
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _savePreset(
       BuildContext context, WidgetRef ref, DrillSettings current) async {
     final name = await showDialog<String>(
@@ -346,6 +477,81 @@ class _SettingsForm extends ConsumerWidget {
     );
     if (name == null || name.isEmpty) return;
     await ref.read(presetsProvider.notifier).saveFrom(current, name);
+  }
+}
+
+/// Item list tile kustom mengikuti desain gambar screenshot settings.
+class _AppSettingTile extends StatelessWidget {
+  const _AppSettingTile({
+    required this.icon,
+    required this.title,
+    required this.valueText,
+    this.onTap,
+    this.showChevron = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String valueText;
+  final VoidCallback? onTap;
+  final bool showChevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            // Icon Badge
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                size: 20,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(width: 14),
+            // Title
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+              ),
+            ),
+            // Value + Chevron
+            Text(
+              valueText,
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (showChevron) ...[
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
 
