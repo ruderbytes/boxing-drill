@@ -114,6 +114,7 @@ class _SettingsForm extends ConsumerWidget {
           const SizedBox(height: 10),
           // Preset.
           _SectionCard(
+            title: isEn ? 'Presets' : 'Preset',
             children: [
               Wrap(
                 spacing: 8,
