@@ -213,7 +213,7 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
         color: scheme.surfaceContainerLow,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      padding: const EdgeInsets.fromLTRB(28, 12, 16, 28),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,7 +312,7 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
           ),
           const SizedBox(height: 20),
 
-          // Month Navigation Header (di bawah wording & ringkasan streak)
+          // Month Navigation Header (Title rata kiri, Tombol Navigasi rata kanan)
           Row(
             children: [
               Text(
@@ -322,14 +322,14 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 8),
+              const Spacer(),
               IconButton(
                 icon: const Icon(Icons.chevron_left_rounded, size: 22),
                 onPressed: _prevMonth,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 8),
               IconButton(
                 icon: const Icon(Icons.chevron_right_rounded, size: 22),
                 onPressed: _nextMonth,
@@ -400,7 +400,7 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                                   ),
                                   alignment: Alignment.center,
                                   child: hasWorkout
-                                      ? const Icon(Icons.sports_mma_rounded, size: 18, color: Colors.black)
+                                      ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.black)
                                       : Text(
                                           '${cellDate.day}',
                                           style: TextStyle(
@@ -421,8 +421,8 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                       Expanded(
                         child: Center(
                           child: Container(
-                            width: 36,
-                            height: 36,
+                            width: 32,
+                            height: 32,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: weekActiveCount > 0
