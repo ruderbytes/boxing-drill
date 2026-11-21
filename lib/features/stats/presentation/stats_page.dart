@@ -213,7 +213,7 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
         color: scheme.surfaceContainerLow,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.fromLTRB(28, 12, 16, 28),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,147 +312,126 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
           ),
           const SizedBox(height: 20),
 
-          // Month Navigation Header (Title rata kiri, Tombol Navigasi rata kanan)
-          Row(
+          Container(
+              child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                monthTitle,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.chevron_left_rounded, size: 22),
-                onPressed: _prevMonth,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                icon: const Icon(Icons.chevron_right_rounded, size: 22),
-                onPressed: _nextMonth,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
 
-          // Weekday Header Row (M T W T F S S + 8th column)
-          Row(
-            children: [
-              for (var col = 0; col < 7; col++)
-                Expanded(
-                  child: Text(
-                    weekHeaders[col],
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+              // Month Navigation Header (Title rata kiri, Tombol Navigasi rata kanan)
+              Row(
+                children: [
+                  Text(
+                    monthTitle,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-              const Expanded(child: SizedBox()),
-            ],
-          ),
-          const SizedBox(height: 10),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                    onPressed: _prevMonth,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                    onPressed: _nextMonth,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
 
-          // Calendar Grid (Week Rows)
-          for (var weekRow = 0; weekRow < 5; weekRow++) ...[
-            Builder(
-              builder: (context) {
-                var weekActiveCount = 0;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      // 7 Day Cells
-                      for (var dayCol = 0; dayCol < 7; dayCol++) ...[
-                        Builder(
-                          builder: (context) {
-                            final cellDate = startOfGrid.add(Duration(days: weekRow * 7 + dayCol));
-                            final isCurrentMonth = cellDate.month == _focusedMonth.month;
-                            final isToday = cellDate.year == todayDate.year &&
-                                cellDate.month == todayDate.month &&
-                                cellDate.day == todayDate.day;
-                            final key = _dayKey(cellDate);
-                            final dayStat = statsMap[key] ?? const DayStat();
-                            final hasWorkout = dayStat.sessions > 0 || dayStat.rounds > 0;
-
-                            if (hasWorkout) weekActiveCount++;
-
-                            return Expanded(
-                              child: Center(
-                                child: Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: hasWorkout
-                                        ? Colors.white
-                                        : (isToday ? Colors.transparent : scheme.surfaceContainerHighest.withValues(alpha: 0.5)),
-                                    border: isToday
-                                        ? Border.all(color: Colors.white, width: 2)
-                                        : null,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: hasWorkout
-                                      ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.black)
-                                      : Text(
-                                          '${cellDate.day}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: isToday || hasWorkout ? FontWeight.w800 : FontWeight.w500,
-                                            color: !isCurrentMonth
-                                                ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
-                                                : (hasWorkout ? Colors.black : scheme.onSurface),
-                                          ),
-                                        ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                      // 8th Column: Rightmost Week Streak Badge
-                      Expanded(
-                        child: Center(
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: weekActiveCount > 0
-                                  ? scheme.surfaceContainerHighest
-                                  : Colors.transparent,
-                              border: Border.all(
-                                color: weekActiveCount > 0 ? scheme.outlineVariant : scheme.outline.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: weekActiveCount > 0
-                                ? Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(Icons.local_fire_department_rounded, size: 14, color: Color(0xFFFF4B4B)),
-                                      Text(
-                                        '$weekActiveCount',
-                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-                                      ),
-                                    ],
-                                  )
-                                : Icon(Icons.circle_outlined, size: 16, color: scheme.outline.withValues(alpha: 0.4)),
+              // Weekday Header Row (M T W T F S S + 8th column, EQUAL EXPANDED)
+              Row(
+                children: [
+                  for (var col = 0; col < 7; col++)
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          weekHeaders[col],
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ],
+                    ),
+                  const Expanded(child: SizedBox()),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              // Calendar Grid (Week Rows, EQUAL EXPANDED)
+              for (var weekRow = 0; weekRow < 5; weekRow++) ...[
+                Builder(
+                  builder: (context) {
+                    var weekActiveCount = 0;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          // 7 Day Cells
+                          for (var dayCol = 0; dayCol < 7; dayCol++) ...[
+                            Builder(
+                              builder: (context) {
+                                final cellDate = startOfGrid.add(Duration(days: weekRow * 7 + dayCol));
+                                final isCurrentMonth = cellDate.month == _focusedMonth.month;
+                                final isToday = cellDate.year == todayDate.year &&
+                                    cellDate.month == todayDate.month &&
+                                    cellDate.day == todayDate.day;
+                                final key = _dayKey(cellDate);
+                                final dayStat = statsMap[key] ?? const DayStat();
+                                final hasWorkout = dayStat.sessions > 0 || dayStat.rounds > 0;
+
+                                if (hasWorkout) weekActiveCount++;
+
+                                return Expanded(
+                                  child: Center(
+                                    child: Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: hasWorkout
+                                            ? Colors.white
+                                            : (isToday ? Colors.transparent : scheme.surfaceContainerHighest.withValues(alpha: 0.5)),
+                                        border: isToday
+                                            ? Border.all(color: Colors.white, width: 2)
+                                            : null,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: hasWorkout
+                                          ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.black)
+                                          : Text(
+                                        '${cellDate.day}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: isToday || hasWorkout ? FontWeight.w800 : FontWeight.w500,
+                                          color: !isCurrentMonth
+                                              ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
+                                              : (hasWorkout ? Colors.black : scheme.onSurface),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ))
         ],
       ),
     );
