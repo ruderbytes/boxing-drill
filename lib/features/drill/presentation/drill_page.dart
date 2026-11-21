@@ -813,7 +813,7 @@ class _TimerRing extends StatelessWidget {
           timerText,
           style: TextStyle(
             color: palette.ink,
-            fontSize: 44,
+            fontSize: 60,
             fontWeight: FontWeight.w800,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
