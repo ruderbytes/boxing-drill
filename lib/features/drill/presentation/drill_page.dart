@@ -146,6 +146,8 @@ class _DrillPageState extends ConsumerState<DrillPage> {
               // TAB TIMER (Mode Murni Timer tanpa Voice Combo)
               if (drill.isActive && !drill.paused)
                 _RoundProgress(
+                  currentRound: drill.round,
+                  totalRounds: drill.totalRounds,
                   fraction: elapsedFraction,
                   palette: palette,
                   isRest: drill.phase == DrillPhase.rest,
@@ -228,6 +230,8 @@ class _DrillPageState extends ConsumerState<DrillPage> {
               // TAB COMBO (Mode Existing 100% Unchanged)
               if (drill.isActive && !drill.paused)
                 _RoundProgress(
+                  currentRound: drill.round,
+                  totalRounds: drill.totalRounds,
                   fraction: elapsedFraction,
                   palette: palette,
                   isRest: drill.phase == DrillPhase.rest,
@@ -638,43 +642,103 @@ class _FinishedSummary extends StatelessWidget {
   }
 }
 
-/// Progress bar tipis di bawah judul: [Done merah] + [Left outline].
+/// Indicator step ronde horizontal di bawah judul (1 segment per ronde).
 class _RoundProgress extends StatelessWidget {
   const _RoundProgress({
+    required this.currentRound,
+    required this.totalRounds,
     required this.fraction,
     required this.palette,
     this.isRest = false,
   });
 
+  final int currentRound;
+  final int totalRounds;
   final double fraction;
   final _Palette palette;
   final bool isRest;
 
   @override
   Widget build(BuildContext context) {
+    final count = totalRounds <= 0 ? 1 : totalRounds;
     final activeColor = isRest ? palette.restPrimary : palette.primary;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Stack(
-          children: [
-            Container(
-              height: 6,
-              decoration: BoxDecoration(
-                color: palette.outline,
-                borderRadius: BorderRadius.circular(3),
-              ),
+
+    return Row(
+      children: [
+        for (var i = 1; i <= count; i++) ...[
+          Expanded(
+            child: _RoundSegment(
+              index: i,
+              currentRound: currentRound,
+              fraction: fraction,
+              activeColor: activeColor,
+              trackColor: palette.outline,
             ),
-            Container(
-              height: 6,
-              width: constraints.maxWidth * fraction,
-              decoration: BoxDecoration(
-                color: activeColor,
-                borderRadius: BorderRadius.circular(3),
+          ),
+          if (i < count) const SizedBox(width: 6),
+        ],
+      ],
+    );
+  }
+}
+
+class _RoundSegment extends StatelessWidget {
+  const _RoundSegment({
+    required this.index,
+    required this.currentRound,
+    required this.fraction,
+    required this.activeColor,
+    required this.trackColor,
+  });
+
+  final int index;
+  final int currentRound;
+  final double fraction;
+  final Color activeColor;
+  final Color trackColor;
+
+  @override
+  Widget build(BuildContext context) {
+    if (index < currentRound) {
+      return Container(
+        height: 6,
+        decoration: BoxDecoration(
+          color: activeColor,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      );
+    }
+    if (index == currentRound) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return Stack(
+            children: [
+              Container(
+                height: 6,
+                decoration: BoxDecoration(
+                  color: trackColor,
+                  borderRadius: BorderRadius.circular(3),
+                ),
               ),
-            ),
-          ],
-        );
-      },
+              Container(
+                height: 6,
+                width: constraints.maxWidth * fraction.clamp(0.0, 1.0),
+                decoration: BoxDecoration(
+                  color: activeColor,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    }
+    return Container(
+      height: 6,
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(3),
+      ),
     );
   }
 }
