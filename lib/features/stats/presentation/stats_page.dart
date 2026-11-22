@@ -362,71 +362,62 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
               const SizedBox(height: 10),
 
               // Calendar Grid (Week Rows, EQUAL EXPANDED)
-              for (var weekRow = 0; weekRow < 5; weekRow++) ...[
-                Builder(
-                  builder: (context) {
-                    var weekActiveCount = 0;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        children: [
-                          // 7 Day Cells
-                          for (var dayCol = 0; dayCol < 7; dayCol++) ...[
-                            Builder(
-                              builder: (context) {
-                                final cellDate = startOfGrid.add(Duration(days: weekRow * 7 + dayCol));
-                                final isCurrentMonth = cellDate.month == _focusedMonth.month;
-                                final isToday = cellDate.year == todayDate.year &&
-                                    cellDate.month == todayDate.month &&
-                                    cellDate.day == todayDate.day;
-                                final key = _dayKey(cellDate);
-                                final dayStat = statsMap[key] ?? const DayStat();
-                                final hasWorkout = dayStat.sessions > 0 || dayStat.rounds > 0;
+              for (var weekRow = 0; weekRow < 5; weekRow++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      // 7 Day Cells
+                      for (var dayCol = 0; dayCol < 7; dayCol++)
+                        Builder(
+                          builder: (context) {
+                            final cellDate = startOfGrid.add(Duration(days: weekRow * 7 + dayCol));
+                            final isCurrentMonth = cellDate.month == _focusedMonth.month;
+                            final isToday = cellDate.year == todayDate.year &&
+                                cellDate.month == todayDate.month &&
+                                cellDate.day == todayDate.day;
+                            final key = _dayKey(cellDate);
+                            final dayStat = statsMap[key] ?? const DayStat();
+                            final hasWorkout = dayStat.sessions > 0 || dayStat.rounds > 0;
 
-                                if (hasWorkout) weekActiveCount++;
-
-                                return Expanded(
-                                  child: Center(
-                                    child: Container(
-                                      width: 34,
-                                      height: 34,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: hasWorkout
-                                            ? Colors.white
-                                            : (isToday ? Colors.transparent : scheme.surfaceContainerHighest.withValues(alpha: 0.5)),
-                                        border: isToday
-                                            ? Border.all(color: Colors.white, width: 2)
-                                            : null,
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: hasWorkout
-                                          ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.black)
-                                          : Text(
-                                              '${cellDate.day}',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: isToday || hasWorkout ? FontWeight.w800 : FontWeight.w500,
-                                                color: !isCurrentMonth
-                                                    ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
-                                                    : (hasWorkout ? Colors.black : scheme.onSurface),
-                                              ),
-                                            ),
-                                    ),
+                            return Expanded(
+                              child: Center(
+                                child: Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: hasWorkout
+                                        ? scheme.primary
+                                        : (isToday ? Colors.transparent : scheme.surfaceContainerHighest.withValues(alpha: 0.5)),
+                                    border: isToday
+                                        ? Border.all(color: Colors.white, width: 2)
+                                        : null,
                                   ),
-                                );
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
+                                  alignment: Alignment.center,
+                                  child: hasWorkout
+                                      ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.white)
+                                      : Text(
+                                          '${cellDate.day}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
+                                            color: !isCurrentMonth
+                                                ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
+                                                : scheme.onSurface,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
                 ),
-              ],
-            ],
-          ),
-        );
+        ],
+      ),
+    );
   }
 }
 
