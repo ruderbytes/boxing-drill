@@ -109,6 +109,11 @@ class _DrillPageState extends ConsumerState<DrillPage> {
         : (phaseSeconds - remaining.inMilliseconds / 1000).clamp(0.0, phaseSeconds) /
             phaseSeconds;
 
+    final totalDrillSeconds = (activeSettings.rounds * activeSettings.roundSeconds) +
+        ((activeSettings.rounds > 1 ? activeSettings.rounds - 1 : 0) * activeSettings.restSeconds) +
+        activeSettings.prepSeconds;
+    final totalDurationText = formatClock(Duration(seconds: totalDrillSeconds));
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -155,9 +160,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                 child: switch (drill.phase) {
                   DrillPhase.finished => _FinishedSummary(
                       rounds: drill.totalRounds,
-                      durationText: formatClock(
-                        Duration(seconds: drill.totalRounds * activeSettings.roundSeconds),
-                      ),
+                      durationText: totalDurationText,
                       punches: punchesEstimate,
                       streak: streak,
                       isEn: isEn,
@@ -189,8 +192,8 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                           ),
                           child: Text(
                             isEn
-                                ? '${activeSettings.rounds} rounds · ${formatClock(Duration(seconds: activeSettings.roundSeconds))} · no voice combo'
-                                : '${activeSettings.rounds} ronde · ${formatClock(Duration(seconds: activeSettings.roundSeconds))} · tanpa voice combo',
+                                ? '${activeSettings.rounds} rounds · $totalDurationText · no voice combo'
+                                : '${activeSettings.rounds} ronde · $totalDurationText · tanpa voice combo',
                             style: TextStyle(
                               color: palette.ink,
                               fontSize: 13,
@@ -209,7 +212,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         roundText: drill.phase == DrillPhase.prep
                             ? (isEn ? 'Get Ready' : 'Persiapan')
                             : drill.phase == DrillPhase.rest
-                                ? (isEn ? 'Rest' : 'Istirahat')
+                                ? (isEn ? 'REST' : 'Istirahat')
                                 : (isEn ? 'Round ${drill.round}' : 'Ronde ${drill.round}'),
                         isRest: drill.phase == DrillPhase.rest,
                       ),
