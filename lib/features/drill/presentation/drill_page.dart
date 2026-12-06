@@ -183,21 +183,54 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         const SizedBox(height: 24),
 
                         // Subtitle Pill Badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
-                          ),
-                          child: Text(
-                            isEn
-                                ? '${activeSettings.rounds} rounds · $totalDurationText · no voice combo'
-                                : '${activeSettings.rounds} ronde · $totalDurationText · tanpa voice combo',
-                            style: TextStyle(
-                              color: palette.ink,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                        InkWell(
+                          onTap: () {
+                            ref.read(drillModeProvider.notifier).setMode(DrillMode.timer);
+                            context.go(AppRoutes.settings);
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: palette.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  isEn
+                                      ? '${activeSettings.rounds} rounds · $totalDurationText · no voice combo'
+                                      : '${activeSettings.rounds} ronde · $totalDurationText · tanpa voice combo',
+                                  style: TextStyle(
+                                    color: palette.ink,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      isEn ? 'Tap to configure' : 'Ketuk untuk mengatur',
+                                      style: TextStyle(
+                                        color: palette.primary,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      size: 10,
+                                      color: palette.primary,
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
                         ),
