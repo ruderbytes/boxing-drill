@@ -17,15 +17,25 @@ dependencies:
   audio_session: ^0.2.2
   flutter_tts: ^4.2.3
   permission_handler: ^12.0.0
+  google_mobile_ads: ^5.2.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: false
+  image_path: "assets/boxing_dill_logo2.png"
+  min_sdk_android: 24
 
 flutter:
   uses-material-design: true
   assets:
+    - assets/boxing_dill_logo.png
+    - assets/boxing_dill_logo2.png
     - assets/audio/
     - assets/audio/voices/en/
     - assets/audio/voices/id/
