@@ -31,6 +31,9 @@ class DrillSettings {
     this.timerRoundSeconds = 120,
     this.timerRestSeconds = 30,
     this.timerPrepSeconds = 5,
+    this.reminderEnabled = true,
+    this.reminderHour = 18,
+    this.reminderMinute = 0,
   });
 
   // Pengaturan mode Combo
@@ -52,6 +55,11 @@ class DrillSettings {
   final int timerRoundSeconds;
   final int timerRestSeconds;
   final int timerPrepSeconds;
+
+  // Pengaturan Pengingat Latihan Harian
+  final bool reminderEnabled;
+  final int reminderHour;
+  final int reminderMinute;
 
   Duration get comboPause => _seconds(comboPauseSeconds);
   Duration get punchGap => _seconds(punchGapSeconds);
@@ -85,6 +93,9 @@ class DrillSettings {
     int? timerRoundSeconds,
     int? timerRestSeconds,
     int? timerPrepSeconds,
+    bool? reminderEnabled,
+    int? reminderHour,
+    int? reminderMinute,
   }) =>
       DrillSettings(
         rounds: rounds ?? this.rounds,
@@ -102,5 +113,8 @@ class DrillSettings {
         timerRoundSeconds: timerRoundSeconds ?? this.timerRoundSeconds,
         timerRestSeconds: timerRestSeconds ?? this.timerRestSeconds,
         timerPrepSeconds: timerPrepSeconds ?? this.timerPrepSeconds,
+        reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+        reminderHour: reminderHour ?? this.reminderHour,
+        reminderMinute: reminderMinute ?? this.reminderMinute,
       );
 }

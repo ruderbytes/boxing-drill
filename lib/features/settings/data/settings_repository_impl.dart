@@ -40,6 +40,9 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
             (m['timerRestSeconds'] as num?)?.toInt() ?? defaults.timerRestSeconds,
         timerPrepSeconds:
             (m['timerPrepSeconds'] as num?)?.toInt() ?? defaults.timerPrepSeconds,
+        reminderEnabled: m['reminderEnabled'] as bool? ?? defaults.reminderEnabled,
+        reminderHour: (m['reminderHour'] as num?)?.toInt() ?? defaults.reminderHour,
+        reminderMinute: (m['reminderMinute'] as num?)?.toInt() ?? defaults.reminderMinute,
       );
     } on Object {
       return defaults;
@@ -66,6 +69,9 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         'timerRoundSeconds': s.timerRoundSeconds,
         'timerRestSeconds': s.timerRestSeconds,
         'timerPrepSeconds': s.timerPrepSeconds,
+        'reminderEnabled': s.reminderEnabled,
+        'reminderHour': s.reminderHour,
+        'reminderMinute': s.reminderMinute,
       }),
     );
   }

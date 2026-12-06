@@ -3,6 +3,7 @@ import 'package:combo_caller/features/settings/domain/entities/preset.dart';
 import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -292,6 +293,100 @@ class _SettingsForm extends ConsumerWidget {
               ),
             ],
           ),
+
+        const SizedBox(height: 10),
+        // Pengingat Latihan Harian (Workout Reminder).
+        _SectionCard(
+          title: isEn ? 'Workout Reminder' : 'Pengingat Latihan',
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(isEn ? 'Daily Reminder' : 'Pengingat Harian'),
+                        Text(
+                          isEn
+                              ? 'Receive a daily notification to stay consistent.'
+                              : 'Terima notifikasi harian untuk menjaga konsistensi.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: settings.reminderEnabled,
+                    onChanged: (v) async {
+                      if (v) {
+                        await Permission.notification.request();
+                      }
+                      await notifier.change((s) => s.copyWith(reminderEnabled: v));
+                    },
+                  ),
+                ],
+              ),
+            ),
+            if (settings.reminderEnabled) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay(
+                      hour: settings.reminderHour,
+                      minute: settings.reminderMinute,
+                    ),
+                  );
+                  if (picked != null) {
+                    await notifier.change((s) => s.copyWith(
+                          reminderHour: picked.hour,
+                          reminderMinute: picked.minute,
+                        ));
+                  }
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(isEn ? 'Reminder Time' : 'Waktu Pengingat'),
+                      Row(
+                        children: [
+                          Text(
+                            '${settings.reminderHour.toString().padLeft(2, '0')}:${settings.reminderMinute.toString().padLeft(2, '0')}',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.access_time_rounded,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
 
         // Suara & Kuda-kuda (khusus mode Combo).
         if (drillMode == DrillMode.combo) ...[

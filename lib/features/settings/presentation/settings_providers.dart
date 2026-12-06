@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:combo_caller/core/providers.dart';
+import 'package:combo_caller/features/settings/data/reminder_service.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/domain/entities/preset.dart';
 import 'package:flutter/material.dart';
@@ -9,12 +12,17 @@ final settingsProvider =
 
 class SettingsNotifier extends AsyncNotifier<DrillSettings> {
   @override
-  Future<DrillSettings> build() => ref.watch(settingsRepositoryProvider).load();
+  Future<DrillSettings> build() async {
+    final settings = await ref.watch(settingsRepositoryProvider).load();
+    unawaited(ReminderService.instance.syncReminder(settings));
+    return settings;
+  }
 
   Future<void> change(DrillSettings Function(DrillSettings current) update) async {
     final next = update(await future);
     state = AsyncData(next);
     await ref.read(settingsRepositoryProvider).save(next);
+    unawaited(ReminderService.instance.syncReminder(next));
   }
 
   Future<void> applyPreset(Preset preset) => change(preset.applyTo);
