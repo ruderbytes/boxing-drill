@@ -20,7 +20,6 @@ class ComboBuilderPage extends ConsumerStatefulWidget {
 
 class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
   final _name = TextEditingController();
-  final _description = TextEditingController();
   final _sequenceScrollController = ScrollController();
   final _undoStack = <List<Punch>>[];
 
@@ -31,7 +30,6 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
   @override
   void dispose() {
     _name.dispose();
-    _description.dispose();
     _sequenceScrollController.dispose();
     super.dispose();
   }
@@ -197,7 +195,6 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
           ComboInput(
             punches: _sequence,
             name: _name.text,
-            description: _description.text.isEmpty ? null : _description.text,
             difficulty: _difficulty,
           ),
         );
@@ -214,12 +211,6 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
       appBar: AppBar(
         leading: CloseButton(onPressed: () => Navigator.of(context).pop()),
         title: Text(isEn ? 'Add Combo' : 'Tambah Combo'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.visibility_outlined),
-            onPressed: () => _preview(lang),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
@@ -239,16 +230,6 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                       border: const OutlineInputBorder(),
                     ),
                     textCapitalization: TextCapitalization.words,
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _description,
-                    decoration: InputDecoration(
-                      labelText: isEn ? 'Description (optional)' : 'Deskripsi (opsional)',
-                      border: const OutlineInputBorder(),
-                    ),
-                    textCapitalization: TextCapitalization.sentences,
-                    maxLines: 2,
                   ),
                   const SizedBox(height: 12),
                   PillOptionSelector<Difficulty>(
