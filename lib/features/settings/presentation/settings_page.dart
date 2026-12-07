@@ -861,23 +861,23 @@ class PillOptionSelector<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Track color: soft warm neutral container
+    // Track color: clean neutral grey container
     final trackColor = isDark
-        ? const Color(0xFF23272C)
-        : const Color(0xFFF0EEE6);
+        ? const Color(0xFF1E2023)
+        : const Color(0xFFE5E7EB);
 
     // Active elevated pill card color
     final activePillColor = isDark
-        ? const Color(0xFF353B42)
+        ? const Color(0xFF2E3339)
         : Colors.white;
 
     // Text colors
     final activeTextColor = isDark
-        ? const Color(0xFFF3F4F6)
-        : const Color(0xFF16202B);
+        ? const Color(0xFFF9FAFB)
+        : const Color(0xFF111827);
     final inactiveTextColor = isDark
-        ? const Color(0xFF9BA1A8)
-        : const Color(0xFF64748B);
+        ? const Color(0xFF9CA3AF)
+        : const Color(0xFF6B7280);
 
     return Container(
       height: 48,
