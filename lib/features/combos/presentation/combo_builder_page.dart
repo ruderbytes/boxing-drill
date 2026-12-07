@@ -1,3 +1,4 @@
+import 'package:combo_caller/core/widgets/pill_option_selector.dart';
 import 'package:combo_caller/features/combos/domain/entities/combo.dart';
 import 'package:combo_caller/features/combos/domain/entities/punch.dart';
 import 'package:combo_caller/features/combos/domain/usecases/add_combo.dart';
@@ -239,13 +240,11 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                     maxLines: 2,
                   ),
                   const SizedBox(height: 12),
-                  SegmentedButton<Difficulty>(
-                    segments: [
-                      for (final d in Difficulty.values)
-                        ButtonSegment(value: d, label: Text(d.labelFor(lang))),
-                    ],
-                    selected: {_difficulty},
-                    onSelectionChanged: (set) => setState(() => _difficulty = set.first),
+                  PillOptionSelector<Difficulty>(
+                    options: Difficulty.values,
+                    selected: _difficulty,
+                    onChanged: (d) => setState(() => _difficulty = d),
+                    labelBuilder: (d) => d.labelFor(lang),
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -279,14 +278,15 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                   const SizedBox(height: 20),
                   Text(isEn ? 'Select Movement' : 'Pilih Gerakan', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 8),
-                  SegmentedButton<MovementCategory>(
-                    segments: [
-                      ButtonSegment(value: MovementCategory.punch, label: Text(isEn ? 'Punch' : 'Pukulan')),
-                      ButtonSegment(value: MovementCategory.defense, label: Text(isEn ? 'Defense' : 'Bela Diri')),
-                      ButtonSegment(value: MovementCategory.footwork, label: Text(isEn ? 'Footwork' : 'Olah Kaki')),
-                    ],
-                    selected: {_category},
-                    onSelectionChanged: (set) => setState(() => _category = set.first),
+                  PillOptionSelector<MovementCategory>(
+                    options: MovementCategory.values,
+                    selected: _category,
+                    onChanged: (cat) => setState(() => _category = cat),
+                    labelBuilder: (cat) => switch (cat) {
+                      MovementCategory.punch => isEn ? 'Punch' : 'Pukulan',
+                      MovementCategory.defense => isEn ? 'Defense' : 'Bela Diri',
+                      MovementCategory.footwork => isEn ? 'Footwork' : 'Olah Kaki',
+                    },
                   ),
                   const SizedBox(height: 12),
                   _MovementGrid(
