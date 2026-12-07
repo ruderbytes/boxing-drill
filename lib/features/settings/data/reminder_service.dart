@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -22,12 +24,34 @@ class ReminderService {
     if (_initialized) return;
 
     tz.initializeTimeZones();
+    try {
+      final timeZoneName = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(timeZoneName));
+    } on Object {
+      // Fallback if timezone lookup is not available
+    }
 
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidSettings);
 
     await _notifications.initialize(initSettings);
+
+    // Buat notification channel dengan Importance High untuk Android 8.0+
+    const channel = AndroidNotificationChannel(
+      _channelId,
+      _channelName,
+      description: 'Notifikasi pengingat latihan harian Boxing Drill',
+      importance: Importance.high,
+      playSound: true,
+      enableVibration: true,
+    );
+
+    await _notifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+
     _initialized = true;
   }
 
@@ -39,6 +63,9 @@ class ReminderService {
       await _notifications.cancel(_reminderId);
       return;
     }
+
+    // Minta izin notifikasi Android 13+
+    await Permission.notification.request();
 
     final isEn = settings.voiceLanguage == VoiceLanguage.english;
 
@@ -65,6 +92,8 @@ class ReminderService {
       channelDescription: 'Notifikasi pengingat latihan harian Boxing Drill',
       importance: Importance.high,
       priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
     );
 
     const notificationDetails = NotificationDetails(android: androidDetails);
