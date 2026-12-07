@@ -21,6 +21,7 @@ class ComboBuilderPage extends ConsumerStatefulWidget {
 class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
   final _name = TextEditingController();
   final _description = TextEditingController();
+  final _sequenceScrollController = ScrollController();
   final _undoStack = <List<Punch>>[];
 
   Difficulty _difficulty = Difficulty.beginner;
@@ -31,6 +32,7 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
   void dispose() {
     _name.dispose();
     _description.dispose();
+    _sequenceScrollController.dispose();
     super.dispose();
   }
 
@@ -40,6 +42,15 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
     setState(() {
       _pushUndo();
       _sequence = [..._sequence, movement];
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_sequenceScrollController.hasClients) {
+        _sequenceScrollController.animateTo(
+          _sequenceScrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
     });
   }
 
@@ -272,6 +283,7 @@ class _ComboBuilderPageState extends ConsumerState<ComboBuilderPage> {
                   _SequenceView(
                     sequence: _sequence,
                     language: lang,
+                    scrollController: _sequenceScrollController,
                     onReorder: _reorder,
                     onStepTap: (idx) => _showStepOptions(idx, lang),
                   ),
@@ -320,12 +332,14 @@ class _SequenceView extends StatelessWidget {
   const _SequenceView({
     required this.sequence,
     required this.language,
+    required this.scrollController,
     required this.onReorder,
     required this.onStepTap,
   });
 
   final List<Punch> sequence;
   final VoiceLanguage language;
+  final ScrollController scrollController;
   final void Function(int oldIndex, int newIndex) onReorder;
   final void Function(int index) onStepTap;
 
@@ -349,6 +363,7 @@ class _SequenceView extends StatelessWidget {
     return SizedBox(
       height: 88,
       child: ReorderableListView.builder(
+        scrollController: scrollController,
         scrollDirection: Axis.horizontal,
         buildDefaultDragHandles: true,
         itemCount: sequence.length,
