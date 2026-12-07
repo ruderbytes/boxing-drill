@@ -42,6 +42,12 @@ class _SettingsForm extends ConsumerWidget {
     final drillMode = ref.watch(drillModeProvider);
     final isEn = settings.voiceLanguage == VoiceLanguage.english;
 
+    final reminderTimeText =
+        '${settings.reminderHour.toString().padLeft(2, '0')}:${settings.reminderMinute.toString().padLeft(2, '0')}';
+    final reminderValueText = settings.reminderEnabled
+        ? (isEn ? 'On ($reminderTimeText)' : 'Aktif ($reminderTimeText)')
+        : (isEn ? 'Off' : 'Mati');
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       children: [
@@ -55,7 +61,7 @@ class _SettingsForm extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Card Gabungan: Tampilan (Theme), Bahasa (Language), dan Tentang (About)
+        // Card Gabungan: Pengingat Latihan (Workout Reminder), Tampilan (Theme), Bahasa (Language), dan Tentang (About)
         Container(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -63,6 +69,19 @@ class _SettingsForm extends ConsumerWidget {
           ),
           child: Column(
             children: [
+              _AppSettingTile(
+                icon: Icons.notifications_active_outlined,
+                title: isEn ? 'Workout Reminder' : 'Pengingat Latihan',
+                valueText: reminderValueText,
+                onTap: () => _showReminderPicker(context, ref, settings, isEn),
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 14,
+                endIndent: 14,
+                color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
               _AppSettingTile(
                 icon: Icons.wb_sunny_outlined,
                 title: isEn ? 'Theme' : 'Tampilan',
@@ -295,100 +314,6 @@ class _SettingsForm extends ConsumerWidget {
             ],
           ),
 
-        const SizedBox(height: 10),
-        // Pengingat Latihan Harian (Workout Reminder).
-        _SectionCard(
-          title: isEn ? 'Workout Reminder' : 'Pengingat Latihan',
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(isEn ? 'Daily Reminder' : 'Pengingat Harian'),
-                        Text(
-                          isEn
-                              ? 'Receive a daily notification to stay consistent.'
-                              : 'Terima notifikasi harian untuk menjaga konsistensi.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    value: settings.reminderEnabled,
-                    onChanged: (v) async {
-                      if (v) {
-                        await Permission.notification.request();
-                      }
-                      await notifier.change((s) => s.copyWith(reminderEnabled: v));
-                    },
-                  ),
-                ],
-              ),
-            ),
-            if (settings.reminderEnabled) ...[
-              const SizedBox(height: 10),
-              InkWell(
-                onTap: () async {
-                  final picked = await showTimePicker(
-                    context: context,
-                    initialTime: TimeOfDay(
-                      hour: settings.reminderHour,
-                      minute: settings.reminderMinute,
-                    ),
-                  );
-                  if (picked != null) {
-                    await notifier.change((s) => s.copyWith(
-                          reminderHour: picked.hour,
-                          reminderMinute: picked.minute,
-                        ));
-                  }
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(isEn ? 'Reminder Time' : 'Waktu Pengingat'),
-                      Row(
-                        children: [
-                          Text(
-                            '${settings.reminderHour.toString().padLeft(2, '0')}:${settings.reminderMinute.toString().padLeft(2, '0')}',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.access_time_rounded,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-
         // Suara & Kuda-kuda (khusus mode Combo).
         if (drillMode == DrillMode.combo) ...[
           const SizedBox(height: 10),
@@ -427,6 +352,144 @@ class _SettingsForm extends ConsumerWidget {
   }
 
   static double _round1(double v) => (v * 10).round() / 10;
+
+  void _showReminderPicker(
+      BuildContext context, WidgetRef ref, DrillSettings settings, bool isEn) {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final currentSettings =
+                ref.watch(settingsProvider).value ?? settings;
+            final notifier = ref.read(settingsProvider.notifier);
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isEn ? 'Workout Reminder' : 'Pengingat Latihan',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(isEn
+                                    ? 'Daily Reminder'
+                                    : 'Pengingat Harian'),
+                                Text(
+                                  isEn
+                                      ? 'Receive a daily notification to stay consistent.'
+                                      : 'Terima notifikasi harian untuk menjaga konsistensi.',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: currentSettings.reminderEnabled,
+                            onChanged: (v) async {
+                              if (v) {
+                                await Permission.notification.request();
+                              }
+                              await notifier.change(
+                                  (s) => s.copyWith(reminderEnabled: v));
+                              setModalState(() {});
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (currentSettings.reminderEnabled) ...[
+                      const SizedBox(height: 12),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay(
+                              hour: currentSettings.reminderHour,
+                              minute: currentSettings.reminderMinute,
+                            ),
+                          );
+                          if (picked != null) {
+                            await notifier.change((s) => s.copyWith(
+                                  reminderHour: picked.hour,
+                                  reminderMinute: picked.minute,
+                                ));
+                            setModalState(() {});
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(isEn ? 'Reminder Time' : 'Waktu Pengingat'),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${currentSettings.reminderHour.toString().padLeft(2, '0')}:${currentSettings.reminderMinute.toString().padLeft(2, '0')}',
+                                    style: TextStyle(
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(
+                                    Icons.access_time_rounded,
+                                    size: 18,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   void _showThemePicker(BuildContext context, WidgetRef ref, ThemeMode current, bool isEn) {
     showModalBottomSheet<void>(
