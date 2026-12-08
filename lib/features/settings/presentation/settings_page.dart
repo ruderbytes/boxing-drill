@@ -1,4 +1,5 @@
 import 'package:combo_caller/core/widgets/pill_option_selector.dart';
+import 'package:combo_caller/features/settings/data/reminder_service.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/domain/entities/preset.dart';
 import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
@@ -477,6 +478,86 @@ class _SettingsForm extends ConsumerWidget {
                                 ],
                               ),
                             ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                await ReminderService.instance
+                                    .showTestNotification(isEn: isEn);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        isEn
+                                            ? 'Instant test notification sent!'
+                                            : 'Notifikasi tes instan berhasil dikirim!',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(Icons.notifications_active_outlined,
+                                  size: 16),
+                              label: Text(
+                                isEn ? 'Test Now' : 'Tes Instan',
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                await ReminderService.instance
+                                    .scheduleTestInSeconds(10, isEn: isEn);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        isEn
+                                            ? 'Scheduled test in 10 seconds! Lock phone now.'
+                                            : 'Tes dijadwalkan dalam 10 detik! Kunci HP kamu sekarang.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(Icons.timer_outlined, size: 16),
+                              label: Text(
+                                isEn ? 'Test 10s' : 'Tes 10 Detik',
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => openAppSettings(),
+                          icon: const Icon(Icons.settings_suggest_outlined, size: 16),
+                          label: Text(
+                            isEn
+                                ? 'Allow Autostart / Unrestricted Battery'
+                                : 'Izinkan Autostart / Buka Pengaturan HP',
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
                       ),
