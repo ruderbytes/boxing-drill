@@ -201,8 +201,8 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                               children: [
                                 Text(
                                   isEn
-                                      ? '${activeSettings.rounds} rounds · $totalDurationText · no voice combo'
-                                      : '${activeSettings.rounds} ronde · $totalDurationText · tanpa voice combo',
+                                      ? '${activeSettings.rounds} rounds · total time $totalDurationText · no voice combo'
+                                      : '${activeSettings.rounds} ronde · total waktu $totalDurationText · tanpa voice combo',
                                   style: TextStyle(
                                     color: palette.ink,
                                     fontSize: 13,
