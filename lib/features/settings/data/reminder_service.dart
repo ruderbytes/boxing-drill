@@ -7,6 +7,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:workmanager/workmanager.dart';
 
 class ReminderService {
   ReminderService._();
@@ -85,6 +86,38 @@ class ReminderService {
     }
 
     _initialized = true;
+  }
+
+  /// Mengirim notifikasi langsung dari WorkManager background task / foreground.
+  Future<void> showDirectNotification({
+    required String title,
+    required String body,
+  }) async {
+    await initialize();
+
+    const androidDetails = AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: 'Notifikasi pengingat latihan harian Boxing Drill',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
+      visibility: NotificationVisibility.public,
+      icon: '@mipmap/ic_launcher',
+      category: AndroidNotificationCategory.reminder,
+      audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+    );
+
+    const notificationDetails = NotificationDetails(android: androidDetails);
+
+    await _notifications.show(
+      _reminderId,
+      title,
+      body,
+      notificationDetails,
+    );
+    developer.log('Direct notification delivered from WorkManager/background (ID $_reminderId)');
   }
 
   /// Mengirim notifikasi tes secara langsung (instan) untuk pengujian.
@@ -169,7 +202,24 @@ class ReminderService {
       developer.log('Active test timer fired and delivered notification (ID 998)');
     });
 
-    // 2. Eksekusi via zonedSchedule AlarmManager sistem Android
+    // 2. Eksekusi via WorkManager Android System JobScheduler Daemon
+    try {
+      await Workmanager().registerOneOffTask(
+        'task_test_${DateTime.now().millisecondsSinceEpoch}',
+        'workoutReminderTask',
+        initialDelay: Duration(seconds: seconds),
+        inputData: {
+          'title': title,
+          'body': body,
+        },
+        existingWorkPolicy: ExistingWorkPolicy.replace,
+      );
+      developer.log('WorkManager task registered for $seconds seconds');
+    } on Object catch (e) {
+      developer.log('WorkManager error: $e');
+    }
+
+    // 3. Eksekusi via zonedSchedule AlarmManager sistem Android
     final targetTime = DateTime.now().add(Duration(seconds: seconds));
     final scheduledTime = tz.TZDateTime.from(targetTime, tz.local);
 
@@ -191,6 +241,11 @@ class ReminderService {
 
     if (!settings.reminderEnabled) {
       developer.log('Reminder disabled. Cancelled notification ID $_reminderId.');
+      try {
+        await Workmanager().cancelByUniqueName('daily_workout_reminder_job');
+      } on Object catch (e) {
+        developer.log('WorkManager cancel error: $e');
+      }
       return;
     }
 
@@ -265,7 +320,24 @@ class ReminderService {
       developer.log('Active reminder timer fired and delivered notification (ID $_reminderId)');
     });
 
-    // 2. Eksekusi via zonedSchedule AlarmManager sistem Android
+    // 2. Eksekusi via WorkManager JobScheduler (survives app force-kill / swipe-away)
+    try {
+      await Workmanager().registerOneOffTask(
+        'daily_workout_reminder_job',
+        'workoutReminderTask',
+        initialDelay: delay,
+        inputData: {
+          'title': title,
+          'body': body,
+        },
+        existingWorkPolicy: ExistingWorkPolicy.replace,
+      );
+      developer.log('WorkManager daily task registered for delay: $delay');
+    } on Object catch (e) {
+      developer.log('WorkManager daily task error: $e');
+    }
+
+    // 3. Eksekusi via zonedSchedule AlarmManager sistem Android
     await _safeZonedSchedule(
       id: _reminderId,
       title: title,
@@ -276,7 +348,7 @@ class ReminderService {
     );
   }
 
-  /// Helper privat untuk mencoba strategi penjadwalan secara aman dengan pemeriksaan canScheduleExactAlarms.
+  /// Helper privat untuk mencoba strategi penjadwalan secara aman dengan prioritas mode alarmClock.
   Future<void> _safeZonedSchedule({
     required int id,
     required String title,
@@ -289,19 +361,7 @@ class ReminderService {
       'Scheduling notification ID $id at $scheduledTime (TZ: ${tz.local.name}, Offset: ${scheduledTime.timeZoneOffset})',
     );
 
-    bool canExact = false;
-    try {
-      canExact = await Permission.scheduleExactAlarm.isGranted;
-    } on Object {
-      canExact = false;
-    }
-
-    developer.log('canScheduleExactAlarms on device: $canExact');
-
-    final primaryMode = canExact
-        ? AndroidScheduleMode.exactAllowWhileIdle
-        : AndroidScheduleMode.inexactAllowWhileIdle;
-
+    // Mode alarmClock adalah mode alarm waker native yang TIDAK DIHAPUS saat aplikasi di force-stop / swipe-away dari Recent Apps
     try {
       await _notifications.zonedSchedule(
         id,
@@ -309,15 +369,29 @@ class ReminderService {
         body,
         scheduledTime,
         notificationDetails,
-        androidScheduleMode: primaryMode,
+        androidScheduleMode: AndroidScheduleMode.alarmClock,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: matchDateTimeComponents,
       );
-      developer.log('Scheduled successfully with mode $primaryMode: ID $id');
+      developer.log('Scheduled successfully with alarmClock: ID $id');
     } on Object catch (e1) {
-      developer.log('$primaryMode failed: $e1. Fallback to inexactAllowWhileIdle...');
+      developer.log('alarmClock failed: $e1. Fallback to exactAllowWhileIdle...');
       try {
+        await _notifications.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduledTime,
+          notificationDetails,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: matchDateTimeComponents,
+        );
+        developer.log('Scheduled successfully with exactAllowWhileIdle: ID $id');
+      } on Object catch (e2) {
+        developer.log('exactAllowWhileIdle failed: $e2. Fallback to inexactAllowWhileIdle...');
         await _notifications.zonedSchedule(
           id,
           title,
@@ -330,20 +404,6 @@ class ReminderService {
           matchDateTimeComponents: matchDateTimeComponents,
         );
         developer.log('Scheduled successfully with inexactAllowWhileIdle: ID $id');
-      } on Object catch (e2) {
-        developer.log('inexactAllowWhileIdle failed: $e2. Fallback to inexact...');
-        await _notifications.zonedSchedule(
-          id,
-          title,
-          body,
-          scheduledTime,
-          notificationDetails,
-          androidScheduleMode: AndroidScheduleMode.inexact,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          matchDateTimeComponents: matchDateTimeComponents,
-        );
-        developer.log('Scheduled successfully with inexact: ID $id');
       }
     }
 
