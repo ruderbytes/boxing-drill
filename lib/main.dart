@@ -37,7 +37,7 @@ Future<void> main() async {
   final handler = await AudioService.init(
     builder: DrillAudioHandler.new,
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.leafox.boxingdrill.drill',
+      androidNotificationChannelId: 'com.leafox.photowatermark.drill',
       androidNotificationChannelName: 'Latihan tinju',
       // Tetap foreground saat pause supaya drill tidak dimatikan sistem.
       androidNotificationOngoing: false,

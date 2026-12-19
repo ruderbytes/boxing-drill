@@ -1,7 +1,7 @@
 name: combo_caller
 description: Boxing combo caller - drill pukulan dengan suara pelatih.
 publish_to: none
-version: 0.1.0+1
+version: 1.1.0+3
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
