@@ -88,8 +88,8 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isLoaded = false;
 
-  // Test Ad Unit ID resmi Google AdMob Android Banner
-  static const _adUnitId = 'ca-app-pub-3940256099942544/6300978111';
+  // ID Unit Iklan Banner Resmi AdMob
+  static const _adUnitId = 'ca-app-pub-1042691733050574/9563820706';
 
   @override
   void didChangeDependencies() {

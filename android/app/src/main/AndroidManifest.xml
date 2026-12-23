@@ -68,10 +68,10 @@
             </intent-filter>
         </receiver>
 
-        <!-- Google AdMob Application ID (Sample Test ID) -->
+        <!-- Google AdMob Application ID -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-1042691733050574~8552177277"/>
     </application>
 
     <!-- Diperlukan flutter_tts di Android 11+. -->
