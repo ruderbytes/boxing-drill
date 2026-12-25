@@ -113,7 +113,22 @@ class _DrillPageState extends ConsumerState<DrillPage> {
     final totalDrillSeconds = (activeSettings.rounds * activeSettings.roundSeconds) +
         ((activeSettings.rounds > 1 ? activeSettings.rounds - 1 : 0) * activeSettings.restSeconds) +
         activeSettings.prepSeconds;
-    final totalDurationText = formatClock(Duration(seconds: totalDrillSeconds));
+    final totalDurationText = formatTotalTime(totalDrillSeconds);
+
+    final presetState = ref.watch(presetStateProvider).value;
+    String activeChipName = 'Custom';
+    if (presetState != null) {
+      if (presetState.activePresetId == 'quick-setup') {
+        activeChipName = 'Quick Setup';
+      } else if (presetState.activePresetId == 'custom') {
+        activeChipName = 'Custom';
+      } else {
+        final activeP = presetState.activePreset;
+        if (activeP != null) {
+          activeChipName = activeP.nameFor(isEn ? VoiceLanguage.english : VoiceLanguage.indonesian);
+        }
+      }
+    }
 
     return SafeArea(
       child: Padding(
@@ -181,61 +196,26 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                             height: 1.0,
                           ),
                         ),
-                        const SizedBox(height: 24),
-
-                        // Subtitle Pill Badge
-                        InkWell(
-                          onTap: () {
-                            ref.read(drillModeProvider.notifier).setMode(DrillMode.timer);
-                            context.go(AppRoutes.settings);
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: palette.surface,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  isEn
-                                      ? '${activeSettings.rounds} rounds · total time $totalDurationText · no voice combo'
-                                      : '${activeSettings.rounds} ronde · total waktu $totalDurationText · tanpa voice combo',
-                                  style: TextStyle(
-                                    color: palette.ink,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 2),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      isEn ? 'Tap to configure' : 'Ketuk untuk mengatur',
-                                      style: TextStyle(
-                                        color: palette.primary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      size: 10,
-                                      color: palette.primary,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                        const SizedBox(height: 6),
+                        Text(
+                          isEn ? 'per round' : 'per ronde',
+                          style: TextStyle(
+                            color: palette.inkDim,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 6),
+                        Text(
+                          isEn
+                              ? 'Total time $totalDurationText'
+                              : 'Total waktu $totalDurationText',
+                          style: TextStyle(
+                            color: palette.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                   _ => Center(
@@ -253,6 +233,60 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                     ),
                 },
               ),
+              if (!drill.isActive && drill.phase == DrillPhase.idle) ...[
+                InkWell(
+                  onTap: () {
+                    ref.read(drillModeProvider.notifier).setMode(DrillMode.timer);
+                    context.go(AppRoutes.settings);
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    height: 56,
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isEn ? 'Timer Settings' : 'Pengaturan Timer',
+                              style: TextStyle(
+                                color: palette.primary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(Icons.chevron_right_rounded, size: 16, color: palette.primary),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isEn
+                              ? '${activeSettings.rounds} rounds · no voice combo'
+                              : '${activeSettings.rounds} ronde · tanpa voice combo',
+                          style: TextStyle(
+                            color: palette.inkDim,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               _TimerControls(
                 drill: drill,
                 isEn: isEn,
@@ -263,7 +297,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                 onShowStats: () => context.push(AppRoutes.stats),
               ),
             ] else ...[
-              // TAB COMBO (Mode Existing 100% Unchanged)
+              // TAB COMBO (Mode Combo dengan 2 Card Berdampingan)
               if (drill.isActive && !drill.paused)
                 _RoundProgress(
                   currentRound: drill.round,
@@ -275,88 +309,171 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                 child: switch (drill.phase) {
                   DrillPhase.finished => _FinishedSummary(
                       rounds: drill.totalRounds,
-                      durationText: formatClock(
-                        Duration(seconds: drill.totalRounds * settings.roundSeconds),
-                      ),
+                      durationText: totalDurationText,
                       punches: punchesEstimate,
                       streak: streak,
                       isEn: isEn,
                       palette: palette,
                     ),
+                  DrillPhase.idle => Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          formatClock(remaining),
+                          style: TextStyle(
+                            color: palette.ink,
+                            fontSize: 96,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            height: 1.0,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          isEn ? 'per round' : 'per ronde',
+                          style: TextStyle(
+                            color: palette.inkDim,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          isEn
+                              ? 'Total time $totalDurationText'
+                              : 'Total waktu $totalDurationText',
+                          style: TextStyle(
+                            color: palette.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   _ => Center(
-                      child: switch (drill.phase) {
-                        DrillPhase.idle => Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _BigTimer(
-                                text: formatClock(remaining),
-                                palette: palette,
-                              ),
-                              InkWell(
-                                onTap: () => context.go(AppRoutes.combos),
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: palette.surface,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        isEn
-                                            ? 'Drill combos are managed in Combos tab'
-                                            : 'Drill diambil dari tab Combo',
-                                        style: TextStyle(
-                                          color: palette.ink,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            isEn ? 'Tap to configure' : 'Ketuk untuk mengatur',
-                                            style: TextStyle(
-                                              color: palette.primary,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Icon(
-                                            Icons.arrow_forward_ios_rounded,
-                                            size: 10,
-                                            color: palette.primary,
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        _ => _TimerRing(
-                            progress: elapsedFraction,
-                            label: _ringLabel(drill, isEn),
-                            code: _ringCode(drill),
-                            name: _ringName(drill, settings),
-                            step: drill.activeIndex + 1,
-                            total: drill.combo?.punches.length ?? 0,
-                            palette: palette,
-                            timerText: formatClock(remaining),
-                            isRest: drill.phase == DrillPhase.rest,
-                          ),
-                      },
+                      child: _TimerRing(
+                        progress: elapsedFraction,
+                        label: _ringLabel(drill, isEn),
+                        code: _ringCode(drill),
+                        name: _ringName(drill, settings),
+                        step: drill.activeIndex + 1,
+                        total: drill.combo?.punches.length ?? 0,
+                        palette: palette,
+                        timerText: formatClock(remaining),
+                        isRest: drill.phase == DrillPhase.rest,
+                      ),
                     ),
                 },
               ),
+              if (!drill.isActive && drill.phase == DrillPhase.idle) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          ref.read(drillModeProvider.notifier).setMode(DrillMode.combo);
+                          context.go(AppRoutes.settings);
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          height: 56,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: palette.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isEn ? 'Time & Rhythm' : 'Waktu & Ritme',
+                                    style: TextStyle(
+                                      color: palette.primary,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Icon(Icons.chevron_right_rounded, size: 16, color: palette.primary),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isEn
+                                    ? '$activeChipName · ${activeSettings.rounds} rounds'
+                                    : '$activeChipName · ${activeSettings.rounds} ronde',
+                                style: TextStyle(
+                                  color: palette.inkDim,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => context.go(AppRoutes.combos),
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          height: 56,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: palette.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Combos',
+                                    style: TextStyle(
+                                      color: palette.primary,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Icon(Icons.chevron_right_rounded, size: 16, color: palette.primary),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                activeCombos.isEmpty
+                                    ? (isEn ? 'None active' : 'Belum aktif')
+                                    : (isEn ? '${activeCombos.length} active' : '${activeCombos.length} aktif'),
+                                style: TextStyle(
+                                  color: palette.inkDim,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
               _Controls(
                 drill: drill,
                 isEn: isEn,
@@ -516,6 +633,17 @@ String formatClock(Duration d) {
   final totalSeconds = (d.inMilliseconds / 1000).ceil();
   final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
   return '${totalSeconds ~/ 60}:$seconds';
+}
+
+String formatTotalTime(int totalSeconds) {
+  final duration = Duration(seconds: totalSeconds);
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes.remainder(60);
+  final seconds = duration.inSeconds.remainder(60);
+  if (hours > 0) {
+    return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+  return '$minutes:${seconds.toString().padLeft(2, '0')}';
 }
 
 /// Layar ringkasan ketika latihan selesai (mengikuti desain canvas).
@@ -950,27 +1078,6 @@ class _RingPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.arc != arc || oldDelegate.track != track;
-}
-
-/// Timer besar untuk layar idle.
-class _BigTimer extends StatelessWidget {
-  const _BigTimer({required this.text, required this.palette});
-
-  final String text;
-  final _Palette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        color: palette.ink,
-        fontSize: 96,
-        fontWeight: FontWeight.w800,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-  }
 }
 
 /// Tombol aksi berbentuk pill untuk Tab Combo.
