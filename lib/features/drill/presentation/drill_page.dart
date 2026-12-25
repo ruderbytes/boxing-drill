@@ -74,6 +74,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
   @override
   Widget build(BuildContext context) {
     final drill = ref.watch(drillControllerProvider);
+    ref.watch(presetStateProvider);
     final settings = ref.watch(settingsProvider).value ?? const DrillSettings();
     final controller = ref.read(drillControllerProvider.notifier);
     final palette = _Palette.of(Theme.of(context).brightness);

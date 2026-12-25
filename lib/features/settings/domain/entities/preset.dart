@@ -10,6 +10,7 @@ class Preset {
     required this.rounds,
     required this.roundSeconds,
     required this.restSeconds,
+    this.prepSeconds = 5,
     required this.comboPauseSeconds,
     required this.punchGapSeconds,
     this.shuffle = true,
@@ -27,6 +28,7 @@ class Preset {
         rounds: settings.rounds,
         roundSeconds: settings.roundSeconds,
         restSeconds: settings.restSeconds,
+        prepSeconds: settings.prepSeconds,
         comboPauseSeconds: settings.comboPauseSeconds,
         punchGapSeconds: settings.punchGapSeconds,
         shuffle: settings.shuffle,
@@ -39,6 +41,7 @@ class Preset {
       rounds: 5,
       roundSeconds: 120,
       restSeconds: 30,
+      prepSeconds: 5,
       comboPauseSeconds: 1.5,
       punchGapSeconds: 0.5,
       shuffle: true,
@@ -50,6 +53,7 @@ class Preset {
       rounds: 3,
       roundSeconds: 180,
       restSeconds: 60,
+      prepSeconds: 5,
       comboPauseSeconds: 3,
       punchGapSeconds: 0.9,
       shuffle: true,
@@ -62,6 +66,7 @@ class Preset {
   final int rounds;
   final int roundSeconds;
   final int restSeconds;
+  final int prepSeconds;
   final double comboPauseSeconds;
   final double punchGapSeconds;
   final bool shuffle;
@@ -79,6 +84,7 @@ class Preset {
         rounds: rounds,
         roundSeconds: roundSeconds,
         restSeconds: restSeconds,
+        prepSeconds: prepSeconds,
         comboPauseSeconds: comboPauseSeconds,
         punchGapSeconds: punchGapSeconds,
         shuffle: shuffle,
@@ -90,6 +96,7 @@ class Preset {
     int? rounds,
     int? roundSeconds,
     int? restSeconds,
+    int? prepSeconds,
     double? comboPauseSeconds,
     double? punchGapSeconds,
     bool? shuffle,
@@ -101,6 +108,7 @@ class Preset {
         rounds: rounds ?? this.rounds,
         roundSeconds: roundSeconds ?? this.roundSeconds,
         restSeconds: restSeconds ?? this.restSeconds,
+        prepSeconds: prepSeconds ?? this.prepSeconds,
         comboPauseSeconds: comboPauseSeconds ?? this.comboPauseSeconds,
         punchGapSeconds: punchGapSeconds ?? this.punchGapSeconds,
         shuffle: shuffle ?? this.shuffle,

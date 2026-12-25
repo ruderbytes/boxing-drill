@@ -15,39 +15,93 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
   Future<DrillSettings> load() async {
     const defaults = DrillSettings();
     final raw = _prefs.getString(_key);
-    if (raw == null) return defaults;
-    try {
-      final m = jsonDecode(raw) as Map<String, dynamic>;
-      return DrillSettings(
-        rounds: (m['rounds'] as num?)?.toInt() ?? defaults.rounds,
-        roundSeconds: (m['roundSeconds'] as num?)?.toInt() ?? defaults.roundSeconds,
-        restSeconds: (m['restSeconds'] as num?)?.toInt() ?? defaults.restSeconds,
-        prepSeconds: (m['prepSeconds'] as num?)?.toInt() ?? defaults.prepSeconds,
-        comboPauseSeconds:
-            (m['comboPauseSeconds'] as num?)?.toDouble() ?? defaults.comboPauseSeconds,
-        punchGapSeconds:
-            (m['punchGapSeconds'] as num?)?.toDouble() ?? defaults.punchGapSeconds,
-        speechRate: (m['speechRate'] as num?)?.toDouble() ?? defaults.speechRate,
-        stance: Stance.values.asNameMap()[m['stance']] ?? defaults.stance,
-        shuffle: m['shuffle'] as bool? ?? defaults.shuffle,
-        voiceLanguage:
-            VoiceLanguage.values.asNameMap()[m['voiceLanguage']] ?? defaults.voiceLanguage,
-        vibration: m['vibration'] as bool? ?? defaults.vibration,
-        timerRounds: (m['timerRounds'] as num?)?.toInt() ?? defaults.timerRounds,
-        timerRoundSeconds:
-            (m['timerRoundSeconds'] as num?)?.toInt() ?? defaults.timerRoundSeconds,
-        timerRestSeconds:
-            (m['timerRestSeconds'] as num?)?.toInt() ?? defaults.timerRestSeconds,
-        timerPrepSeconds:
-            (m['timerPrepSeconds'] as num?)?.toInt() ?? defaults.timerPrepSeconds,
-        reminderEnabled: m['reminderEnabled'] as bool? ?? defaults.reminderEnabled,
-        reminderHour: (m['reminderHour'] as num?)?.toInt() ?? defaults.reminderHour,
-        reminderMinute: (m['reminderMinute'] as num?)?.toInt() ?? defaults.reminderMinute,
-      );
-    } on Object {
-      return defaults;
+    var settings = defaults;
+    if (raw != null) {
+      try {
+        final m = jsonDecode(raw) as Map<String, dynamic>;
+        settings = DrillSettings(
+          rounds: (m['rounds'] as num?)?.toInt() ?? defaults.rounds,
+          roundSeconds: (m['roundSeconds'] as num?)?.toInt() ?? defaults.roundSeconds,
+          restSeconds: (m['restSeconds'] as num?)?.toInt() ?? defaults.restSeconds,
+          prepSeconds: (m['prepSeconds'] as num?)?.toInt() ?? defaults.prepSeconds,
+          comboPauseSeconds:
+              (m['comboPauseSeconds'] as num?)?.toDouble() ?? defaults.comboPauseSeconds,
+          punchGapSeconds:
+              (m['punchGapSeconds'] as num?)?.toDouble() ?? defaults.punchGapSeconds,
+          speechRate: (m['speechRate'] as num?)?.toDouble() ?? defaults.speechRate,
+          stance: Stance.values.asNameMap()[m['stance']] ?? defaults.stance,
+          shuffle: m['shuffle'] as bool? ?? defaults.shuffle,
+          voiceLanguage:
+              VoiceLanguage.values.asNameMap()[m['voiceLanguage']] ?? defaults.voiceLanguage,
+          vibration: m['vibration'] as bool? ?? defaults.vibration,
+          timerRounds: (m['timerRounds'] as num?)?.toInt() ?? defaults.timerRounds,
+          timerRoundSeconds:
+              (m['timerRoundSeconds'] as num?)?.toInt() ?? defaults.timerRoundSeconds,
+          timerRestSeconds:
+              (m['timerRestSeconds'] as num?)?.toInt() ?? defaults.timerRestSeconds,
+          timerPrepSeconds:
+              (m['timerPrepSeconds'] as num?)?.toInt() ?? defaults.timerPrepSeconds,
+          reminderEnabled: m['reminderEnabled'] as bool? ?? defaults.reminderEnabled,
+          reminderHour: (m['reminderHour'] as num?)?.toInt() ?? defaults.reminderHour,
+          reminderMinute: (m['reminderMinute'] as num?)?.toInt() ?? defaults.reminderMinute,
+        );
+      } on Object {
+        settings = defaults;
+      }
     }
+
+    // Apply active preset if saved
+    final activeId = _prefs.getString('active_preset_id.v1');
+    if (activeId != null && activeId != 'quick-setup') {
+      Preset? activePreset;
+      if (activeId == 'custom') {
+        final customRaw = _prefs.getString('custom_preset.v1');
+        if (customRaw != null) {
+          try {
+            activePreset = _decodePreset(jsonDecode(customRaw) as Map<String, dynamic>);
+          } on Object {
+            activePreset = null;
+          }
+        }
+      } else {
+        final userPresets = <Preset>[];
+        final rawUserPresets = _prefs.getString('presets.v1');
+        if (rawUserPresets != null) {
+          try {
+            for (final item in jsonDecode(rawUserPresets) as List<dynamic>) {
+              userPresets.add(_decodePreset(item as Map<String, dynamic>));
+            }
+          } on Object {
+            userPresets.clear();
+          }
+        }
+        final allPresets = [...Preset.builtIns, ...userPresets];
+        try {
+          activePreset = allPresets.firstWhere((p) => p.id == activeId);
+        } on Object {
+          activePreset = null;
+        }
+      }
+
+      if (activePreset != null) {
+        settings = activePreset.applyTo(settings);
+      }
+    }
+
+    return settings;
   }
+
+  static Preset _decodePreset(Map<String, dynamic> m) => Preset(
+        id: m['id'] as String,
+        name: m['name'] as String,
+        rounds: (m['rounds'] as num).toInt(),
+        roundSeconds: (m['roundSeconds'] as num).toInt(),
+        restSeconds: (m['restSeconds'] as num).toInt(),
+        prepSeconds: (m['prepSeconds'] as num?)?.toInt() ?? 5,
+        comboPauseSeconds: (m['comboPauseSeconds'] as num).toDouble(),
+        punchGapSeconds: (m['punchGapSeconds'] as num).toDouble(),
+        shuffle: m['shuffle'] as bool? ?? true,
+      );
 
   @override
   Future<void> save(DrillSettings s) async {
@@ -139,6 +193,7 @@ class SharedPrefsPresetRepository implements PresetRepository {
         'rounds': p.rounds,
         'roundSeconds': p.roundSeconds,
         'restSeconds': p.restSeconds,
+        'prepSeconds': p.prepSeconds,
         'comboPauseSeconds': p.comboPauseSeconds,
         'punchGapSeconds': p.punchGapSeconds,
         'shuffle': p.shuffle,
@@ -150,6 +205,7 @@ class SharedPrefsPresetRepository implements PresetRepository {
         rounds: (m['rounds'] as num).toInt(),
         roundSeconds: (m['roundSeconds'] as num).toInt(),
         restSeconds: (m['restSeconds'] as num).toInt(),
+        prepSeconds: (m['prepSeconds'] as num?)?.toInt() ?? 5,
         comboPauseSeconds: (m['comboPauseSeconds'] as num).toDouble(),
         punchGapSeconds: (m['punchGapSeconds'] as num).toDouble(),
         shuffle: m['shuffle'] as bool? ?? true,
