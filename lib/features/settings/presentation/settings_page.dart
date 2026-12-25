@@ -767,8 +767,7 @@ class _SavedPresetsCard extends StatelessWidget {
     return FilterChip(
       selected: isSelected,
       label: Text(label),
-      showCheckmark: isSelected,
-      avatar: isSelected ? null : null,
+      showCheckmark: false,
       selectedColor: scheme.primary.withValues(alpha: 0.18),
       side: BorderSide(
         color: isSelected ? scheme.primary : scheme.outlineVariant,
