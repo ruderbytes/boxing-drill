@@ -100,6 +100,9 @@ class DrillModeNotifier extends Notifier<DrillMode> {
   }
 }
 
+/// Status status pengguna PRO (IAP unlock)
+final isProUserProvider = StateProvider<bool>((ref) => false);
+
 enum PresetType { quickSetup, custom, builtIn, user }
 
 @immutable

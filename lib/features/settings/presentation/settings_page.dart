@@ -139,23 +139,77 @@ class _SettingsForm extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Kartu 1: Saved Presets
-        _SavedPresetsCard(
-          presetState: presetState,
-          onSelectPreset: (id) => _handleSelectPreset(context, ref, presetState, id),
-          onSeeAll: () => _showSeeAllSheet(context, ref, presetState, isEn),
-          isEn: isEn,
-        ),
-        const SizedBox(height: 16),
+        // Kartu khusus mode Combo: Saved Presets & Time & Rhythm
+        if (drillMode == DrillMode.combo) ...[
+          _SavedPresetsCard(
+            presetState: presetState,
+            onSelectPreset: (id) => _handleSelectPreset(context, ref, presetState, id),
+            onSeeAll: () => _showSeeAllSheet(context, ref, presetState, isEn),
+            isEn: isEn,
+          ),
+          const SizedBox(height: 16),
+          _TimeAndRhythmCard(
+            drillMode: drillMode,
+            presetState: presetState,
+            presetNotifier: presetNotifier,
+            isEn: isEn,
+          ),
+          const SizedBox(height: 10),
+        ],
 
-        // Kartu 2: Time & Rhythm (dengan Sliders & Tombol Aksi)
-        _TimeAndRhythmCard(
-          drillMode: drillMode,
-          presetState: presetState,
-          presetNotifier: presetNotifier,
-          isEn: isEn,
-        ),
-        const SizedBox(height: 10),
+        // Kartu khusus mode Timer: Timer Settings murni
+        if (drillMode == DrillMode.timer) ...[
+          _SectionCard(
+            title: isEn ? 'Timer Settings' : 'Pengaturan Timer',
+            children: [
+              _SliderTile(
+                label: isEn ? 'Rounds' : 'Jumlah ronde',
+                valueText: '${settings.timerRounds}',
+                value: settings.timerRounds.toDouble(),
+                min: 1,
+                max: 20,
+                divisions: 19,
+                onChanged: (v) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(timerRounds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Round duration' : 'Durasi ronde',
+                valueText: '${settings.timerRoundSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.timerRoundSeconds.toDouble(),
+                min: 30,
+                max: 600,
+                divisions: 57,
+                onChanged: (v) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(timerRoundSeconds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Rest' : 'Istirahat',
+                valueText: '${settings.timerRestSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.timerRestSeconds.toDouble(),
+                min: 0,
+                max: 180,
+                divisions: 36,
+                onChanged: (v) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(timerRestSeconds: v.round())),
+              ),
+              _SliderTile(
+                label: isEn ? 'Preparation time' : 'Waktu persiapan',
+                valueText: '${settings.timerPrepSeconds} ${isEn ? 'sec' : 'detik'}',
+                value: settings.timerPrepSeconds.toDouble(),
+                min: 0,
+                max: 30,
+                divisions: 30,
+                onChanged: (v) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(timerPrepSeconds: v.round())),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
 
         // Suara & Kuda-kuda (khusus mode Combo)
         if (drillMode == DrillMode.combo) ...[
@@ -206,10 +260,17 @@ class _SettingsForm extends ConsumerWidget {
   ) async {
     if (state.activePresetId == targetId) return;
 
+    final isProUser = ref.read(isProUserProvider);
+    final targetPreset = state.presets.firstWhere((p) => p.id == targetId, orElse: () => state.customPreset);
+    final isEn = state.activeSettings.voiceLanguage == VoiceLanguage.english;
+
+    if (targetPreset.isPro && !isProUser) {
+      _showProPaywall(context, ref, isEn);
+      return;
+    }
+
     // Popup "Unsaved Changes" HANYA muncul jika chip yang aktif adalah Preset User dan nilainya diubah (isEdited)
     if (state.activeType == PresetType.user && state.isEdited) {
-      final lang = state.activeSettings.voiceLanguage;
-      final isEn = lang == VoiceLanguage.english;
       final action = await showDialog<_UnsavedAction>(
         context: context,
         builder: (_) => _UnsavedChangesDialog(isEn: isEn),
@@ -223,6 +284,77 @@ class _SettingsForm extends ConsumerWidget {
     }
 
     await ref.read(presetStateProvider.notifier).selectPreset(targetId);
+  }
+
+  void _showProPaywall(BuildContext context, WidgetRef ref, bool isEn) {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFB300).withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.workspace_premium_rounded, size: 32, color: Color(0xFFFFB300)),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isEn ? 'Unlock Boxing Drill PRO 👑' : 'Buka Boxing Drill PRO 👑',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isEn
+                      ? 'Access all 5 authentic Pro boxing presets (Cardio, Sparring, Heavy Bag, Speed & Championship Distance), remove all ads, and unlock unlimited custom combos!'
+                      : 'Akses semua 5 preset Pro autentik (Cardio, Sparring, Sandsack, Speed & Championship), bebas semua iklan, dan buka slot combo tanpa batas!',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: () {
+                    ref.read(isProUserProvider.notifier).state = true;
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(isEn ? 'Boxing Drill PRO Unlocked!' : 'Boxing Drill PRO Berhasil Dibuka!'),
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  ),
+                  child: Text(isEn ? 'UNLOCK PRO — Rp 29.000' : 'BUKA PRO — Rp 29.000'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(isEn ? 'Maybe Later' : 'Nanti Saja'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<String?> _promptPresetName(
@@ -749,6 +881,7 @@ class _SavedPresetsCard extends StatelessWidget {
                     context,
                     id: p.id,
                     label: p.nameFor(presetState.activeSettings.voiceLanguage),
+                    isPro: p.isPro,
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -760,13 +893,27 @@ class _SavedPresetsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPresetChip(BuildContext context, {required String id, required String label}) {
+  Widget _buildPresetChip(
+    BuildContext context, {
+    required String id,
+    required String label,
+    bool isPro = false,
+  }) {
     final isSelected = presetState.activePresetId == id;
     final scheme = Theme.of(context).colorScheme;
 
     return FilterChip(
       selected: isSelected,
-      label: Text(label),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label),
+          if (isPro) ...[
+            const SizedBox(width: 4),
+            const Icon(Icons.lock_rounded, size: 12, color: Color(0xFFFFB300)),
+          ],
+        ],
+      ),
       showCheckmark: false,
       selectedColor: scheme.primary.withValues(alpha: 0.18),
       side: BorderSide(

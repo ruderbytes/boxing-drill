@@ -101,6 +101,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         comboPauseSeconds: (m['comboPauseSeconds'] as num).toDouble(),
         punchGapSeconds: (m['punchGapSeconds'] as num).toDouble(),
         shuffle: m['shuffle'] as bool? ?? true,
+        isPro: m['isPro'] as bool? ?? false,
       );
 
   @override
@@ -197,6 +198,7 @@ class SharedPrefsPresetRepository implements PresetRepository {
         'comboPauseSeconds': p.comboPauseSeconds,
         'punchGapSeconds': p.punchGapSeconds,
         'shuffle': p.shuffle,
+        'isPro': p.isPro,
       };
 
   Preset _decode(Map<String, dynamic> m) => Preset(
@@ -209,5 +211,6 @@ class SharedPrefsPresetRepository implements PresetRepository {
         comboPauseSeconds: (m['comboPauseSeconds'] as num).toDouble(),
         punchGapSeconds: (m['punchGapSeconds'] as num).toDouble(),
         shuffle: m['shuffle'] as bool? ?? true,
+        isPro: m['isPro'] as bool? ?? false,
       );
 }

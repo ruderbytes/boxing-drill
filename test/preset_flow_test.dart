@@ -40,21 +40,21 @@ void main() {
     });
 
     test('Built-in presets contain correct initial values', () {
-      expect(Preset.builtIns.length, 2);
+      expect(Preset.builtIns.length, 5);
 
-      final cardio = Preset.builtIns.firstWhere((p) => p.id == 'builtin-cardio');
-      expect(cardio.rounds, 5);
-      expect(cardio.roundSeconds, 120);
-      expect(cardio.restSeconds, 30);
-      expect(cardio.prepSeconds, 5);
-      expect(cardio.builtIn, isTrue);
+      final amateur = Preset.builtIns.firstWhere((p) => p.id == 'builtin-amateur');
+      expect(amateur.rounds, 3);
+      expect(amateur.roundSeconds, 180);
+      expect(amateur.restSeconds, 60);
+      expect(amateur.prepSeconds, 5);
+      expect(amateur.isPro, isFalse);
 
-      final tech = Preset.builtIns.firstWhere((p) => p.id == 'builtin-technique');
-      expect(tech.rounds, 3);
-      expect(tech.roundSeconds, 180);
-      expect(tech.restSeconds, 60);
-      expect(tech.prepSeconds, 5);
-      expect(tech.builtIn, isTrue);
+      final championship = Preset.builtIns.firstWhere((p) => p.id == 'builtin-championship');
+      expect(championship.rounds, 12);
+      expect(championship.roundSeconds, 180);
+      expect(championship.restSeconds, 60);
+      expect(championship.prepSeconds, 5);
+      expect(championship.isPro, isTrue);
     });
   });
 }
