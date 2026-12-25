@@ -81,6 +81,8 @@ class SharedPrefsPresetRepository implements PresetRepository {
   SharedPrefsPresetRepository(this._prefs);
 
   static const _key = 'presets.v1';
+  static const _customKey = 'custom_preset.v1';
+  static const _activeIdKey = 'active_preset_id.v1';
   final SharedPreferences _prefs;
 
   @override
@@ -105,6 +107,32 @@ class SharedPrefsPresetRepository implements PresetRepository {
     await _prefs.setString(_key, jsonEncode(user));
   }
 
+  @override
+  Future<Preset?> loadCustomPreset() async {
+    final raw = _prefs.getString(_customKey);
+    if (raw == null) return null;
+    try {
+      return _decode(jsonDecode(raw) as Map<String, dynamic>);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveCustomPreset(Preset preset) async {
+    await _prefs.setString(_customKey, jsonEncode(_encode(preset)));
+  }
+
+  @override
+  Future<String?> loadActivePresetId() async {
+    return _prefs.getString(_activeIdKey);
+  }
+
+  @override
+  Future<void> saveActivePresetId(String id) async {
+    await _prefs.setString(_activeIdKey, id);
+  }
+
   Map<String, Object> _encode(Preset p) => {
         'id': p.id,
         'name': p.name,
@@ -113,6 +141,7 @@ class SharedPrefsPresetRepository implements PresetRepository {
         'restSeconds': p.restSeconds,
         'comboPauseSeconds': p.comboPauseSeconds,
         'punchGapSeconds': p.punchGapSeconds,
+        'shuffle': p.shuffle,
       };
 
   Preset _decode(Map<String, dynamic> m) => Preset(
@@ -123,5 +152,6 @@ class SharedPrefsPresetRepository implements PresetRepository {
         restSeconds: (m['restSeconds'] as num).toInt(),
         comboPauseSeconds: (m['comboPauseSeconds'] as num).toDouble(),
         punchGapSeconds: (m['punchGapSeconds'] as num).toDouble(),
+        shuffle: m['shuffle'] as bool? ?? true,
       );
 }

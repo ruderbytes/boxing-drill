@@ -12,4 +12,10 @@ abstract interface class PresetRepository {
 
   /// Hanya preset non-bawaan yang disimpan.
   Future<void> save(List<Preset> presets);
+
+  Future<Preset?> loadCustomPreset();
+  Future<void> saveCustomPreset(Preset preset);
+
+  Future<String?> loadActivePresetId();
+  Future<void> saveActivePresetId(String id);
 }

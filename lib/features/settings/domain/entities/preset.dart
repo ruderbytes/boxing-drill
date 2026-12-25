@@ -12,6 +12,7 @@ class Preset {
     required this.restSeconds,
     required this.comboPauseSeconds,
     required this.punchGapSeconds,
+    this.shuffle = true,
     this.builtIn = false,
   });
 
@@ -28,27 +29,30 @@ class Preset {
         restSeconds: settings.restSeconds,
         comboPauseSeconds: settings.comboPauseSeconds,
         punchGapSeconds: settings.punchGapSeconds,
+        shuffle: settings.shuffle,
       );
 
   static const builtIns = [
     Preset(
       id: 'builtin-cardio',
-      name: 'Kardio 5 ronde',
+      name: '5-Round Cardio',
       rounds: 5,
       roundSeconds: 120,
       restSeconds: 30,
       comboPauseSeconds: 1.5,
       punchGapSeconds: 0.5,
+      shuffle: true,
       builtIn: true,
     ),
     Preset(
       id: 'builtin-technique',
-      name: 'Teknik pemula',
+      name: 'Beginner Technique',
       rounds: 3,
       roundSeconds: 180,
       restSeconds: 60,
       comboPauseSeconds: 3,
       punchGapSeconds: 0.9,
+      shuffle: true,
       builtIn: true,
     ),
   ];
@@ -60,6 +64,7 @@ class Preset {
   final int restSeconds;
   final double comboPauseSeconds;
   final double punchGapSeconds;
+  final bool shuffle;
   final bool builtIn;
 
   String nameFor(VoiceLanguage lang) {
@@ -76,5 +81,29 @@ class Preset {
         restSeconds: restSeconds,
         comboPauseSeconds: comboPauseSeconds,
         punchGapSeconds: punchGapSeconds,
+        shuffle: shuffle,
+      );
+
+  Preset copyWith({
+    String? id,
+    String? name,
+    int? rounds,
+    int? roundSeconds,
+    int? restSeconds,
+    double? comboPauseSeconds,
+    double? punchGapSeconds,
+    bool? shuffle,
+    bool? builtIn,
+  }) =>
+      Preset(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        rounds: rounds ?? this.rounds,
+        roundSeconds: roundSeconds ?? this.roundSeconds,
+        restSeconds: restSeconds ?? this.restSeconds,
+        comboPauseSeconds: comboPauseSeconds ?? this.comboPauseSeconds,
+        punchGapSeconds: punchGapSeconds ?? this.punchGapSeconds,
+        shuffle: shuffle ?? this.shuffle,
+        builtIn: builtIn ?? this.builtIn,
       );
 }

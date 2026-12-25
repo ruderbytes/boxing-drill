@@ -1,6 +1,5 @@
 import 'package:combo_caller/core/widgets/pill_option_selector.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
-import 'package:combo_caller/features/settings/domain/entities/preset.dart';
 import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,10 +11,16 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final presetAsync = ref.watch(presetStateProvider);
     final isEn = settings.value?.voiceLanguage == VoiceLanguage.english;
+
     return SafeArea(
       child: settings.when(
-        data: (s) => _SettingsForm(settings: s),
+        data: (s) => presetAsync.when(
+          data: (pState) => _SettingsForm(settings: s, presetState: pState),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, _) => Center(child: Text('Error: $err')),
+        ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
           child: Text(
@@ -30,16 +35,19 @@ class SettingsPage extends ConsumerWidget {
 }
 
 class _SettingsForm extends ConsumerWidget {
-  const _SettingsForm({required this.settings});
+  const _SettingsForm({
+    required this.settings,
+    required this.presetState,
+  });
 
   final DrillSettings settings;
+  final PresetState presetState;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(settingsProvider.notifier);
-    final presets = ref.watch(presetsProvider).value ?? Preset.builtIns;
     final themeMode = ref.watch(themeModeProvider);
     final drillMode = ref.watch(drillModeProvider);
+    final presetNotifier = ref.read(presetStateProvider.notifier);
     final isEn = settings.voiceLanguage == VoiceLanguage.english;
 
     final reminderTimeText =
@@ -61,7 +69,7 @@ class _SettingsForm extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Card Gabungan: Pengingat Latihan (Workout Reminder), Tampilan (Theme), Bahasa (Language), dan Tentang (About)
+        // Card Gabungan: Pengingat Latihan, Tampilan, Bahasa, dan Tentang
         Container(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -123,198 +131,33 @@ class _SettingsForm extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Tab mode latihan: Combo / Timer (mengikuti desain canvas & screen drill).
+        // Tab mode latihan: Combo / Timer
         _DrillModeSwitcher(
           selected: drillMode,
           onChanged: (mode) =>
               ref.read(drillModeProvider.notifier).setMode(mode),
         ),
+        const SizedBox(height: 16),
 
-        // Section khusus mode Combo.
-        if (drillMode == DrillMode.combo) ...[
-          const SizedBox(height: 10),
-          // Preset.
-          _SectionCard(
-            title: isEn ? 'Presets' : 'Preset',
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final preset in presets)
-                    InputChip(
-                      label: Text(preset.nameFor(settings.voiceLanguage)),
-                      onPressed: () => notifier.applyPreset(preset),
-                      onDeleted: preset.builtIn
-                          ? null
-                          : () => ref
-                              .read(presetsProvider.notifier)
-                              .remove(preset.id),
-                    ),
-                  ActionChip(
-                    avatar: const Icon(Icons.save_outlined, size: 18),
-                    label:
-                        Text(isEn ? 'Save as preset' : 'Simpan sebagai preset'),
-                    onPressed: () => _savePreset(context, ref, settings),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
+        // Kartu 1: Saved Presets
+        _SavedPresetsCard(
+          presetState: presetState,
+          onSelectPreset: (id) => _handleSelectPreset(context, ref, presetState, id),
+          onSeeAll: () => _showSeeAllSheet(context, ref, presetState, isEn),
+          isEn: isEn,
+        ),
+        const SizedBox(height: 16),
+
+        // Kartu 2: Time & Rhythm (dengan Sliders & Tombol Aksi)
+        _TimeAndRhythmCard(
+          drillMode: drillMode,
+          presetState: presetState,
+          presetNotifier: presetNotifier,
+          isEn: isEn,
+        ),
         const SizedBox(height: 10),
 
-        // Waktu & Ritme (khusus mode Combo).
-        if (drillMode == DrillMode.combo)
-          _SectionCard(
-            title: isEn ? 'Time & Rhythm' : 'Waktu & Ritme',
-            children: [
-              _SliderTile(
-                label: isEn ? 'Rounds' : 'Jumlah ronde',
-                valueText: '${settings.rounds}',
-                value: settings.rounds.toDouble(),
-                min: 1,
-                max: 20,
-                divisions: 19,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(rounds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Round duration' : 'Durasi ronde',
-                valueText: '${settings.roundSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.roundSeconds.toDouble(),
-                min: 30,
-                max: 600,
-                divisions: 57,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(roundSeconds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Rest duration' : 'Istirahat',
-                valueText: '${settings.restSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.restSeconds.toDouble(),
-                min: 0,
-                max: 180,
-                divisions: 36,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(restSeconds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Preparation time' : 'Waktu persiapan',
-                valueText: '${settings.prepSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.prepSeconds.toDouble(),
-                min: 0,
-                max: 30,
-                divisions: 30,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(prepSeconds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Pause between combos' : 'Jeda antar combo',
-                valueText:
-                    '${settings.comboPauseSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
-                value: settings.comboPauseSeconds,
-                min: 0.5,
-                max: 10,
-                divisions: 19,
-                onChanged: (v) => notifier
-                    .change((s) => s.copyWith(comboPauseSeconds: _round1(v))),
-              ),
-              _SliderTile(
-                label: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
-                valueText:
-                    '${settings.punchGapSeconds.toStringAsFixed(1)} ${isEn ? 'sec' : 'detik'}',
-                value: settings.punchGapSeconds,
-                min: 0.2,
-                max: 2,
-                divisions: 18,
-                onChanged: (v) => notifier
-                    .change((s) => s.copyWith(punchGapSeconds: _round1(v))),
-              ),
-              // Switch dengan deskripsi, dalam kartu tersendiri.
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(isEn ? 'Shuffle combos' : 'Acak urutan combo'),
-                          Text(
-                            isEn
-                                ? 'Randomize combo sequence each round for reflexes.'
-                                : 'Urutan pukulan diacak setiap ronde biar refleks.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch(
-                      value: settings.shuffle,
-                      onChanged: (v) =>
-                          notifier.change((s) => s.copyWith(shuffle: v)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-        // Waktu (khusus mode Timer): hanya durasi drill murni.
-        if (drillMode == DrillMode.timer)
-          _SectionCard(
-            title: isEn ? 'Time' : 'Waktu',
-            children: [
-              _SliderTile(
-                label: isEn ? 'Rounds' : 'Jumlah ronde',
-                valueText: '${settings.timerRounds}',
-                value: settings.timerRounds.toDouble(),
-                min: 1,
-                max: 20,
-                divisions: 19,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(timerRounds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Round duration' : 'Durasi ronde',
-                valueText: '${settings.timerRoundSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.timerRoundSeconds.toDouble(),
-                min: 30,
-                max: 600,
-                divisions: 57,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(timerRoundSeconds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Rest' : 'Istirahat',
-                valueText: '${settings.timerRestSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.timerRestSeconds.toDouble(),
-                min: 0,
-                max: 180,
-                divisions: 36,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(timerRestSeconds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Preparation time' : 'Waktu persiapan',
-                valueText: '${settings.timerPrepSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.timerPrepSeconds.toDouble(),
-                min: 0,
-                max: 30,
-                divisions: 30,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(timerPrepSeconds: v.round())),
-              ),
-            ],
-          ),
-
-        // Suara & Kuda-kuda (khusus mode Combo).
+        // Suara & Kuda-kuda (khusus mode Combo)
         if (drillMode == DrillMode.combo) ...[
           const SizedBox(height: 10),
           _SectionCard(
@@ -327,8 +170,9 @@ class _SettingsForm extends ConsumerWidget {
                 min: 0.7,
                 max: 1.8,
                 divisions: 11,
-                onChanged: (v) =>
-                    notifier.change((s) => s.copyWith(speechRate: _round1(v))),
+                onChanged: (v) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(speechRate: _round1(v))),
               ),
               const SizedBox(height: 8),
               _SectionLabel(isEn ? 'Stance' : 'Kuda-kuda'),
@@ -336,8 +180,9 @@ class _SettingsForm extends ConsumerWidget {
               PillOptionSelector<Stance>(
                 options: Stance.values,
                 selected: settings.stance,
-                onChanged: (stance) =>
-                    notifier.change((s) => s.copyWith(stance: stance)),
+                onChanged: (stance) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(stance: stance)),
                 labelBuilder: (stance) => switch (stance) {
                   Stance.orthodox => 'Orthodox',
                   Stance.southpaw => 'Southpaw',
@@ -352,6 +197,224 @@ class _SettingsForm extends ConsumerWidget {
   }
 
   static double _round1(double v) => (v * 10).round() / 10;
+
+  Future<void> _handleSelectPreset(
+    BuildContext context,
+    WidgetRef ref,
+    PresetState state,
+    String targetId,
+  ) async {
+    if (state.activePresetId == targetId) return;
+
+    // Popup "Unsaved Changes" HANYA muncul jika chip yang aktif adalah Preset User dan nilainya diubah (isEdited)
+    if (state.activeType == PresetType.user && state.isEdited) {
+      final lang = state.activeSettings.voiceLanguage;
+      final isEn = lang == VoiceLanguage.english;
+      final action = await showDialog<_UnsavedAction>(
+        context: context,
+        builder: (_) => _UnsavedChangesDialog(isEn: isEn),
+      );
+
+      if (action == null || action == _UnsavedAction.cancel || !context.mounted) return;
+
+      if (action == _UnsavedAction.save) {
+        await ref.read(presetStateProvider.notifier).updateUserPreset();
+      }
+    }
+
+    await ref.read(presetStateProvider.notifier).selectPreset(targetId);
+  }
+
+  Future<String?> _promptPresetName(
+    BuildContext context,
+    WidgetRef ref,
+    VoiceLanguage lang, {
+    String? initialName,
+    String? excludeId,
+  }) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _PresetNameInputDialog(
+        language: lang,
+        initialName: initialName,
+        excludeId: excludeId,
+      ),
+    );
+    return name;
+  }
+
+  void _showSeeAllSheet(
+    BuildContext context,
+    WidgetRef ref,
+    PresetState state,
+    bool isEn,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final currentState = ref.watch(presetStateProvider).value ?? state;
+            final userPresets = currentState.presets.where((p) => !p.builtIn).toList();
+            final builtInPresets = currentState.presets.where((p) => p.builtIn).toList();
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          isEn ? 'All Presets' : 'Semua Preset',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          if (userPresets.isNotEmpty) ...[
+                            Text(
+                              isEn ? 'My Presets' : 'Preset Saya',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                            ),
+                            const SizedBox(height: 8),
+                            for (final p in userPresets)
+                              ListTile(
+                                leading: Icon(
+                                  currentState.activePresetId == p.id
+                                      ? Icons.check_circle
+                                      : Icons.bookmark_outline,
+                                  color: currentState.activePresetId == p.id
+                                      ? Theme.of(context).colorScheme.primary
+                                      : null,
+                                ),
+                                title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                subtitle: Text(
+                                  '${p.rounds} rounds · ${p.roundSeconds ~/ 60}m work · ${p.restSeconds}s rest',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined, size: 20),
+                                      onPressed: () async {
+                                        final newName = await _promptPresetName(
+                                          context,
+                                          ref,
+                                          state.activeSettings.voiceLanguage,
+                                          initialName: p.name,
+                                          excludeId: p.id,
+                                        );
+                                        if (newName != null && context.mounted) {
+                                          await ref
+                                              .read(presetStateProvider.notifier)
+                                              .renameUserPreset(p.id, newName);
+                                        }
+                                      },
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, size: 20),
+                                      onPressed: () async {
+                                        final confirm = await showDialog<bool>(
+                                          context: context,
+                                          builder: (_) => AlertDialog(
+                                            title: Text(isEn ? 'Delete Preset?' : 'Hapus Preset?'),
+                                            content: Text(
+                                              isEn
+                                                  ? 'Are you sure you want to delete "${p.name}"?'
+                                                  : 'Apakah kamu yakin ingin menghapus "${p.name}"?',
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(context, false),
+                                                child: Text(isEn ? 'Cancel' : 'Batal'),
+                                              ),
+                                              FilledButton(
+                                                onPressed: () => Navigator.pop(context, true),
+                                                child: Text(isEn ? 'Delete' : 'Hapus'),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                        if (confirm == true && context.mounted) {
+                                          await ref
+                                              .read(presetStateProvider.notifier)
+                                              .deleteUserPreset(p.id);
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  _handleSelectPreset(context, ref, currentState, p.id);
+                                },
+                              ),
+                            const SizedBox(height: 16),
+                          ],
+                          Text(
+                            isEn ? 'Built-in Presets' : 'Preset Bawaan',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (final p in builtInPresets)
+                            ListTile(
+                              leading: Icon(
+                                currentState.activePresetId == p.id
+                                    ? Icons.check_circle
+                                    : Icons.stars_outlined,
+                                color: currentState.activePresetId == p.id
+                                    ? Theme.of(context).colorScheme.primary
+                                    : null,
+                              ),
+                              title: Text(p.nameFor(state.activeSettings.voiceLanguage),
+                                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(
+                                '${p.rounds} rounds · ${p.roundSeconds ~/ 60}m work · ${p.restSeconds}s rest',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              onTap: () {
+                                Navigator.pop(context);
+                                _handleSelectPreset(context, ref, currentState, p.id);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   void _showReminderPicker(
       BuildContext context, WidgetRef ref, DrillSettings settings, bool isEn) {
@@ -611,15 +674,531 @@ class _SettingsForm extends ConsumerWidget {
       },
     );
   }
+}
 
-  Future<void> _savePreset(
-      BuildContext context, WidgetRef ref, DrillSettings current) async {
+/// Kartu 1: Saved Presets dengan Chip Horizontal & Header Action "See all"
+class _SavedPresetsCard extends StatelessWidget {
+  const _SavedPresetsCard({
+    required this.presetState,
+    required this.onSelectPreset,
+    required this.onSeeAll,
+    required this.isEn,
+  });
+
+  final PresetState presetState;
+  final ValueChanged<String> onSelectPreset;
+  final VoidCallback onSeeAll;
+  final bool isEn;
+
+  @override
+  Widget build(BuildContext context) {
+    final userPresets = presetState.presets.where((p) => !p.builtIn).toList();
+    final builtInPresets = presetState.presets.where((p) => p.builtIn).toList();
+
+    return _SectionCard(
+      titleWidget: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _SectionLabel(isEn ? 'Saved Presets' : 'Saved Presets'),
+          InkWell(
+            onTap: onSeeAll,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                isEn ? 'See all' : 'See all',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      children: [
+        ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildPresetChip(
+                  context,
+                  id: 'quick-setup',
+                  label: 'Quick Setup',
+                ),
+                const SizedBox(width: 8),
+                _buildPresetChip(
+                  context,
+                  id: 'custom',
+                  label: 'Custom',
+                ),
+                const SizedBox(width: 8),
+                for (final p in userPresets) ...[
+                  _buildPresetChip(
+                    context,
+                    id: p.id,
+                    label: p.name,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                for (final p in builtInPresets) ...[
+                  _buildPresetChip(
+                    context,
+                    id: p.id,
+                    label: p.nameFor(presetState.activeSettings.voiceLanguage),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPresetChip(BuildContext context, {required String id, required String label}) {
+    final isSelected = presetState.activePresetId == id;
+    final scheme = Theme.of(context).colorScheme;
+
+    return FilterChip(
+      selected: isSelected,
+      label: Text(label),
+      showCheckmark: isSelected,
+      avatar: isSelected ? null : null,
+      selectedColor: scheme.primary.withValues(alpha: 0.18),
+      side: BorderSide(
+        color: isSelected ? scheme.primary : scheme.outlineVariant,
+      ),
+      labelStyle: TextStyle(
+        color: isSelected ? scheme.primary : scheme.onSurface,
+        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+        fontSize: 13,
+      ),
+      onSelected: (_) => onSelectPreset(id),
+    );
+  }
+}
+
+/// Kartu 2: Time & Rhythm (dengan Sliders, Toggle, dan Action Buttons Dinamis)
+class _TimeAndRhythmCard extends StatelessWidget {
+  const _TimeAndRhythmCard({
+    required this.drillMode,
+    required this.presetState,
+    required this.presetNotifier,
+    required this.isEn,
+  });
+
+  final DrillMode drillMode;
+  final PresetState presetState;
+  final PresetStateNotifier presetNotifier;
+  final bool isEn;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = presetState.activeSettings;
+    final type = presetState.activeType;
+
+    // Subtitle deskripsi dinamis
+    Widget subtitleWidget;
+    if (type == PresetType.quickSetup) {
+      subtitleWidget = Text(
+        'For this session only, can\'t be saved',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+      );
+    } else if (type == PresetType.custom) {
+      if (presetState.sourceBuiltInName != null) {
+        subtitleWidget = Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Changed from ${presetState.sourceBuiltInName}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
+            InkWell(
+              onTap: () => presetNotifier.restoreBuiltIn(),
+              child: Text(
+                'Restore',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        );
+      } else {
+        subtitleWidget = Text(
+          'Build your own and save it as a preset',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        );
+      }
+    } else if (type == PresetType.builtIn) {
+      subtitleWidget = Text(
+        'Built-in preset',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+      );
+    } else {
+      // User Preset
+      if (presetState.isEdited) {
+        subtitleWidget = Text(
+          'My preset · Edited, not saved yet',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+        );
+      } else {
+        subtitleWidget = Text(
+          'My preset',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        );
+      }
+    }
+
+    return _SectionCard(
+      title: drillMode == DrillMode.combo ? 'Time & Rhythm' : 'Time',
+      subtitleWidget: subtitleWidget,
+      children: [
+        _SliderTile(
+          label: 'Rounds',
+          valueText: '${s.rounds}',
+          value: s.rounds.toDouble(),
+          min: 1,
+          max: 20,
+          divisions: 19,
+          onChanged: (v) =>
+              presetNotifier.updateActiveSettings((st) => st.copyWith(rounds: v.round())),
+        ),
+        _SliderTile(
+          label: 'Round duration',
+          valueText: '${s.roundSeconds} sec',
+          value: s.roundSeconds.toDouble(),
+          min: 30,
+          max: 600,
+          divisions: 57,
+          onChanged: (v) =>
+              presetNotifier.updateActiveSettings((st) => st.copyWith(roundSeconds: v.round())),
+        ),
+        _SliderTile(
+          label: 'Rest duration',
+          valueText: '${s.restSeconds} sec',
+          value: s.restSeconds.toDouble(),
+          min: 0,
+          max: 180,
+          divisions: 36,
+          onChanged: (v) =>
+              presetNotifier.updateActiveSettings((st) => st.copyWith(restSeconds: v.round())),
+        ),
+        _SliderTile(
+          label: 'Preparation time',
+          valueText: '${s.prepSeconds} sec',
+          value: s.prepSeconds.toDouble(),
+          min: 0,
+          max: 30,
+          divisions: 30,
+          onChanged: (v) =>
+              presetNotifier.updateActiveSettings((st) => st.copyWith(prepSeconds: v.round())),
+        ),
+        if (drillMode == DrillMode.combo) ...[
+          _SliderTile(
+            label: 'Pause between combos',
+            valueText: '${s.comboPauseSeconds.toStringAsFixed(1)} sec',
+            value: s.comboPauseSeconds,
+            min: 0.5,
+            max: 10,
+            divisions: 19,
+            onChanged: (v) => presetNotifier
+                .updateActiveSettings((st) => st.copyWith(comboPauseSeconds: _round1(v))),
+          ),
+          _SliderTile(
+            label: 'Pause between punches',
+            valueText: '${s.punchGapSeconds.toStringAsFixed(1)} sec',
+            value: s.punchGapSeconds,
+            min: 0.2,
+            max: 2,
+            divisions: 18,
+            onChanged: (v) => presetNotifier
+                .updateActiveSettings((st) => st.copyWith(punchGapSeconds: _round1(v))),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Shuffle combos'),
+                      Text(
+                        'Randomize combo sequence each round for reflexes.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: s.shuffle,
+                  onChanged: (v) =>
+                      presetNotifier.updateActiveSettings((st) => st.copyWith(shuffle: v)),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+
+        // Dynamic Action Buttons
+        _buildActionButtons(context),
+      ],
+    );
+  }
+
+  static double _round1(double v) => (v * 10).round() / 10;
+
+  Widget _buildActionButtons(BuildContext context) {
+    final type = presetState.activeType;
+    final isEdited = presetState.isEdited;
+
+    if (type == PresetType.quickSetup) {
+      return OutlinedButton.icon(
+        onPressed: () => presetNotifier.resetQuickSetup(),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
+        icon: const Icon(Icons.refresh, size: 18),
+        label: const Text('Reset'),
+      );
+    } else if (type == PresetType.custom) {
+      return Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => presetNotifier.resetCustom(),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Reset'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () async {
+                final name = await _promptName(context, isEn: isEn);
+                if (name != null) {
+                  await presetNotifier.saveAsPreset(name);
+                }
+              },
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: const Text('Save as preset'),
+            ),
+          ),
+        ],
+      );
+    } else if (type == PresetType.builtIn) {
+      return FilledButton.icon(
+        onPressed: () async {
+          final name = await _promptName(context, isEn: isEn);
+          if (name != null) {
+            await presetNotifier.duplicatePreset(name);
+          }
+        },
+        style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
+        icon: const Icon(Icons.copy_rounded, size: 18),
+        label: const Text('Duplicate preset'),
+      );
+    } else {
+      // User Preset
+      if (!isEdited) {
+        return FilledButton.icon(
+          onPressed: () async {
+            final name = await _promptName(context, isEn: isEn);
+            if (name != null) {
+              await presetNotifier.duplicatePreset(name);
+            }
+          },
+          style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
+          icon: const Icon(Icons.copy_rounded, size: 18),
+          label: const Text('Duplicate preset'),
+        );
+      } else {
+        return Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  await presetNotifier.updateUserPreset();
+                },
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                icon: const Icon(Icons.check, size: 18),
+                label: const Text('Update preset'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () async {
+                  final name = await _promptName(context, isEn: isEn);
+                  if (name != null) {
+                    await presetNotifier.saveAsPreset(name);
+                  }
+                },
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                icon: const Icon(Icons.save_outlined, size: 18),
+                label: const Text('Save as new'),
+              ),
+            ),
+          ],
+        );
+      }
+    }
+  }
+
+  Future<String?> _promptName(BuildContext context, {required bool isEn}) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => _PresetNameDialog(language: current.voiceLanguage),
+      builder: (_) => _PresetNameInputDialog(language: presetState.activeSettings.voiceLanguage),
     );
-    if (name == null || name.isEmpty) return;
-    await ref.read(presetsProvider.notifier).saveFrom(current, name);
+    return name;
+  }
+}
+
+enum _UnsavedAction { save, discard, cancel }
+
+class _UnsavedChangesDialog extends StatelessWidget {
+  const _UnsavedChangesDialog({required this.isEn});
+
+  final bool isEn;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(isEn ? 'Unsaved Changes' : 'Perubahan Belum Disimpan'),
+      content: Text(
+        isEn
+            ? 'You have unsaved changes in your current preset. Do you want to save or discard them before switching?'
+            : 'Kamu memiliki perubahan yang belum disimpan. Ingin menyimpan atau membuang perubahan?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, _UnsavedAction.cancel),
+          child: Text(isEn ? 'Cancel' : 'Batal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _UnsavedAction.discard),
+          child: Text(isEn ? 'Discard' : 'Buang'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _UnsavedAction.save),
+          child: Text(isEn ? 'Save' : 'Simpan'),
+        ),
+      ],
+    );
+  }
+}
+
+class _PresetNameInputDialog extends StatefulWidget {
+  const _PresetNameInputDialog({
+    required this.language,
+    this.initialName,
+    this.excludeId,
+  });
+
+  final VoiceLanguage language;
+  final String? initialName;
+  final String? excludeId;
+
+  @override
+  State<_PresetNameInputDialog> createState() => _PresetNameInputDialogState();
+}
+
+class _PresetNameInputDialogState extends State<_PresetNameInputDialog> {
+  late final TextEditingController _controller;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName ?? '');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEn = widget.language == VoiceLanguage.english;
+    return Consumer(
+      builder: (context, ref, _) {
+        final notifier = ref.read(presetStateProvider.notifier);
+
+        return AlertDialog(
+          title: Text(widget.initialName == null
+              ? (isEn ? 'Save Preset' : 'Simpan Preset')
+              : (isEn ? 'Rename Preset' : 'Ubah Nama Preset')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: isEn ? 'Preset Name' : 'Nama Preset',
+                  errorText: _errorMessage,
+                ),
+                onChanged: (_) {
+                  if (_errorMessage != null) {
+                    setState(() => _errorMessage = null);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(isEn ? 'Cancel' : 'Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final err = notifier.validatePresetName(
+                  _controller.text,
+                  excludePresetId: widget.excludeId,
+                );
+                if (err != null) {
+                  setState(() => _errorMessage = err);
+                } else {
+                  Navigator.pop(context, _controller.text.trim());
+                }
+              },
+              child: Text(isEn ? 'Save' : 'Simpan'),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -700,9 +1279,16 @@ class _AppSettingTile extends StatelessWidget {
 
 /// Kartu section bergaya canvas: permukaan membulat berisi kontrol-kontrol.
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.children, this.title});
+  const _SectionCard({
+    required this.children,
+    this.title,
+    this.titleWidget,
+    this.subtitleWidget,
+  });
 
   final String? title;
+  final Widget? titleWidget;
+  final Widget? subtitleWidget;
   final List<Widget> children;
 
   @override
@@ -717,12 +1303,32 @@ class _SectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (title != null) ...[
+          if (titleWidget != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 4, top: 2),
+              child: titleWidget!,
+            ),
+            if (subtitleWidget != null) ...[
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: subtitleWidget!,
+              ),
+            ],
+            const SizedBox(height: 10),
+          ] else if (title != null) ...[
             Padding(
               padding: const EdgeInsets.only(left: 4, top: 2),
               child: _SectionLabel(title!),
             ),
-            const SizedBox(height: 8),
+            if (subtitleWidget != null) ...[
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: subtitleWidget!,
+              ),
+            ],
+            const SizedBox(height: 10),
           ],
           ...children,
         ],
@@ -744,49 +1350,6 @@ class _SectionLabel extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
       );
-}
-
-class _PresetNameDialog extends StatefulWidget {
-  const _PresetNameDialog({required this.language});
-
-  final VoiceLanguage language;
-
-  @override
-  State<_PresetNameDialog> createState() => _PresetNameDialogState();
-}
-
-class _PresetNameDialogState extends State<_PresetNameDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isEn = widget.language == VoiceLanguage.english;
-    return AlertDialog(
-      title: Text(isEn ? 'Save Preset' : 'Simpan preset'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration:
-            InputDecoration(labelText: isEn ? 'Preset Name' : 'Nama preset'),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(isEn ? 'Cancel' : 'Batal'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text.trim()),
-          child: Text(isEn ? 'Save' : 'Simpan'),
-        ),
-      ],
-    );
-  }
 }
 
 class _SliderTile extends StatelessWidget {
