@@ -290,7 +290,37 @@ class _SettingsForm extends ConsumerWidget {
                       child: ListView(
                         shrinkWrap: true,
                         children: [
+                          Text(
+                            isEn ? 'Built-in Presets' : 'Preset Bawaan',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (final p in builtInPresets)
+                            ListTile(
+                              leading: Icon(
+                                currentState.activePresetId == p.id
+                                    ? Icons.check_circle
+                                    : Icons.stars_outlined,
+                                color: currentState.activePresetId == p.id
+                                    ? Theme.of(context).colorScheme.primary
+                                    : null,
+                              ),
+                              title: Text(p.nameFor(state.activeSettings.voiceLanguage),
+                                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(
+                                '${p.rounds} rounds · ${p.roundSeconds ~/ 60}m work · ${p.restSeconds}s rest',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              onTap: () {
+                                Navigator.pop(context);
+                                _handleSelectPreset(context, ref, currentState, p.id);
+                              },
+                            ),
                           if (userPresets.isNotEmpty) ...[
+                            const SizedBox(height: 16),
                             Text(
                               isEn ? 'My Presets' : 'Preset Saya',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -372,37 +402,7 @@ class _SettingsForm extends ConsumerWidget {
                                   _handleSelectPreset(context, ref, currentState, p.id);
                                 },
                               ),
-                            const SizedBox(height: 16),
                           ],
-                          Text(
-                            isEn ? 'Built-in Presets' : 'Preset Bawaan',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                          ),
-                          const SizedBox(height: 8),
-                          for (final p in builtInPresets)
-                            ListTile(
-                              leading: Icon(
-                                currentState.activePresetId == p.id
-                                    ? Icons.check_circle
-                                    : Icons.stars_outlined,
-                                color: currentState.activePresetId == p.id
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                              ),
-                              title: Text(p.nameFor(state.activeSettings.voiceLanguage),
-                                  style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: Text(
-                                '${p.rounds} rounds · ${p.roundSeconds ~/ 60}m work · ${p.restSeconds}s rest',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              onTap: () {
-                                Navigator.pop(context);
-                                _handleSelectPreset(context, ref, currentState, p.id);
-                              },
-                            ),
                         ],
                       ),
                     ),
