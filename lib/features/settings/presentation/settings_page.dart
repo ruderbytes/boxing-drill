@@ -153,6 +153,7 @@ class _SettingsForm extends ConsumerWidget {
             presetState: presetState,
             presetNotifier: presetNotifier,
             isEn: isEn,
+            onShowProPaywall: () => _showProPaywall(context, ref, isEn),
           ),
           const SizedBox(height: 10),
         ],
@@ -930,21 +931,23 @@ class _SavedPresetsCard extends StatelessWidget {
 }
 
 /// Kartu 2: Time & Rhythm (dengan Sliders, Toggle, dan Action Buttons Dinamis)
-class _TimeAndRhythmCard extends StatelessWidget {
+class _TimeAndRhythmCard extends ConsumerWidget {
   const _TimeAndRhythmCard({
     required this.drillMode,
     required this.presetState,
     required this.presetNotifier,
     required this.isEn,
+    required this.onShowProPaywall,
   });
 
   final DrillMode drillMode;
   final PresetState presetState;
   final PresetStateNotifier presetNotifier;
   final bool isEn;
+  final VoidCallback onShowProPaywall;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = presetState.activeSettings;
     final type = presetState.activeType;
 
@@ -1114,14 +1117,33 @@ class _TimeAndRhythmCard extends StatelessWidget {
         const SizedBox(height: 16),
 
         // Dynamic Action Buttons
-        _buildActionButtons(context),
+        _buildActionButtons(context, ref),
       ],
     );
   }
 
   static double _round1(double v) => (v * 10).round() / 10;
 
-  Widget _buildActionButtons(BuildContext context) {
+  Future<void> _handleCreateUserPreset(
+    BuildContext context,
+    WidgetRef ref,
+    Future<void> Function(String name) action,
+  ) async {
+    final userPresetsCount = presetState.presets.where((p) => !p.builtIn).length;
+    final isProUser = ref.read(isProUserProvider);
+
+    if (!isProUser && userPresetsCount >= 2) {
+      onShowProPaywall();
+      return;
+    }
+
+    final name = await _promptName(context, isEn: isEn);
+    if (name != null) {
+      await action(name);
+    }
+  }
+
+  Widget _buildActionButtons(BuildContext context, WidgetRef ref) {
     final type = presetState.activeType;
     final isEdited = presetState.isEdited;
 
@@ -1146,12 +1168,11 @@ class _TimeAndRhythmCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: FilledButton.icon(
-              onPressed: () async {
-                final name = await _promptName(context, isEn: isEn);
-                if (name != null) {
-                  await presetNotifier.saveAsPreset(name);
-                }
-              },
+              onPressed: () => _handleCreateUserPreset(
+                context,
+                ref,
+                (name) => presetNotifier.saveAsPreset(name),
+              ),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               icon: const Icon(Icons.save_outlined, size: 18),
               label: const Text('Save as preset'),
@@ -1161,12 +1182,11 @@ class _TimeAndRhythmCard extends StatelessWidget {
       );
     } else if (type == PresetType.builtIn) {
       return FilledButton.icon(
-        onPressed: () async {
-          final name = await _promptName(context, isEn: isEn);
-          if (name != null) {
-            await presetNotifier.duplicatePreset(name);
-          }
-        },
+        onPressed: () => _handleCreateUserPreset(
+          context,
+          ref,
+          (name) => presetNotifier.duplicatePreset(name),
+        ),
         style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
         icon: const Icon(Icons.copy_rounded, size: 18),
         label: const Text('Duplicate preset'),
@@ -1175,12 +1195,11 @@ class _TimeAndRhythmCard extends StatelessWidget {
       // User Preset
       if (!isEdited) {
         return FilledButton.icon(
-          onPressed: () async {
-            final name = await _promptName(context, isEn: isEn);
-            if (name != null) {
-              await presetNotifier.duplicatePreset(name);
-            }
-          },
+          onPressed: () => _handleCreateUserPreset(
+            context,
+            ref,
+            (name) => presetNotifier.duplicatePreset(name),
+          ),
           style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
           icon: const Icon(Icons.copy_rounded, size: 18),
           label: const Text('Duplicate preset'),
@@ -1201,12 +1220,11 @@ class _TimeAndRhythmCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton.icon(
-                onPressed: () async {
-                  final name = await _promptName(context, isEn: isEn);
-                  if (name != null) {
-                    await presetNotifier.saveAsPreset(name);
-                  }
-                },
+                onPressed: () => _handleCreateUserPreset(
+                  context,
+                  ref,
+                  (name) => presetNotifier.saveAsPreset(name),
+                ),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                 icon: const Icon(Icons.save_outlined, size: 18),
                 label: const Text('Save as new'),
