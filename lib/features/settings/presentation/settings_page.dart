@@ -810,7 +810,7 @@ class _SettingsForm extends ConsumerWidget {
 }
 
 /// Kartu 1: Saved Presets dengan Chip Horizontal & Header Action "See all"
-class _SavedPresetsCard extends StatelessWidget {
+class _SavedPresetsCard extends ConsumerWidget {
   const _SavedPresetsCard({
     required this.presetState,
     required this.onSelectPreset,
@@ -824,9 +824,10 @@ class _SavedPresetsCard extends StatelessWidget {
   final bool isEn;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final userPresets = presetState.presets.where((p) => !p.builtIn).toList();
     final builtInPresets = presetState.presets.where((p) => p.builtIn).toList();
+    final isProUser = ref.watch(isProUserProvider);
 
     return _SectionCard(
       titleWidget: Row(
@@ -883,6 +884,7 @@ class _SavedPresetsCard extends StatelessWidget {
                     id: p.id,
                     label: p.nameFor(presetState.activeSettings.voiceLanguage),
                     isPro: p.isPro,
+                    isProUser: isProUser,
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -899,31 +901,46 @@ class _SavedPresetsCard extends StatelessWidget {
     required String id,
     required String label,
     bool isPro = false,
+    bool isProUser = false,
   }) {
     final isSelected = presetState.activePresetId == id;
+    final isLocked = isPro && !isProUser;
     final scheme = Theme.of(context).colorScheme;
+
+    final textColor = isLocked
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
+        : (isSelected ? scheme.primary : scheme.onSurface);
+
+    final lockIconColor = isLocked
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
+        : const Color(0xFFFFB300);
 
     return FilterChip(
       selected: isSelected,
+      backgroundColor: isLocked ? scheme.surfaceContainerHighest.withValues(alpha: 0.4) : null,
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label),
+          Text(
+            label,
+            style: TextStyle(
+              color: textColor,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
           if (isPro) ...[
             const SizedBox(width: 4),
-            const Icon(Icons.lock_rounded, size: 12, color: Color(0xFFFFB300)),
+            Icon(Icons.lock_rounded, size: 12, color: lockIconColor),
           ],
         ],
       ),
       showCheckmark: false,
       selectedColor: scheme.primary.withValues(alpha: 0.18),
       side: BorderSide(
-        color: isSelected ? scheme.primary : scheme.outlineVariant,
-      ),
-      labelStyle: TextStyle(
-        color: isSelected ? scheme.primary : scheme.onSurface,
-        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-        fontSize: 13,
+        color: isLocked
+            ? scheme.outlineVariant.withValues(alpha: 0.4)
+            : (isSelected ? scheme.primary : scheme.outlineVariant),
       ),
       onSelected: (_) => onSelectPreset(id),
     );
