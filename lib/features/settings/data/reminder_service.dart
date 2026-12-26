@@ -232,15 +232,19 @@ class ReminderService {
     );
   }
 
-  /// Menjadwalkan pengingat harian berulang atau membatalkannya jika tidak aktif.
+  /// Menjadwalkan pengingat harian / mingguan berulang atau membatalkannya jika tidak aktif.
   Future<void> syncReminder(DrillSettings settings, {int streak = 0}) async {
     await initialize();
 
+    // Cancel all previous reminder notifications (IDs: _reminderId, _reminderId + 1 .. 7)
     await _notifications.cancel(_reminderId);
+    for (var d = 1; d <= 7; d++) {
+      await _notifications.cancel(_reminderId + d);
+    }
     _activeReminderTimer?.cancel();
 
     if (!settings.reminderEnabled) {
-      developer.log('Reminder disabled. Cancelled notification ID $_reminderId.');
+      developer.log('Reminder disabled. Cancelled notification IDs.');
       try {
         await Workmanager().cancelByUniqueName('daily_workout_reminder_job');
       } on Object catch (e) {
@@ -274,11 +278,6 @@ class ReminderService {
             ? 'Pertahankan konsistensi dan selesaikan latihan harian kamu hari ini.'
             : 'Cukup 10 menit latihan combo untuk tubuh segar & refleks tajam hari ini.');
 
-    final scheduledTime = _nextInstanceOfTime(
-      settings.reminderHour,
-      settings.reminderMinute,
-    );
-
     const androidDetails = AndroidNotificationDetails(
       _channelId,
       _channelName,
@@ -295,57 +294,89 @@ class ReminderService {
 
     const notificationDetails = NotificationDetails(android: androidDetails);
 
-    // Hitung sisa durasi menuju jam target
+    DateTime? nearestTargetLocal;
+
+    // Filter active days
+    final activeDays = settings.reminderDays.where((d) => d.enabled).toList();
+    if (activeDays.isEmpty) {
+      developer.log('No active days enabled for reminder.');
+      return;
+    }
+
+    for (final dayConfig in activeDays) {
+      final hour = settings.reminderCustomMode ? dayConfig.hour : settings.reminderHour;
+      final minute = settings.reminderCustomMode ? dayConfig.minute : settings.reminderMinute;
+
+      final scheduledTime = _nextInstanceOfDayAndTime(dayConfig.day, hour, minute);
+
+      final targetLocal = scheduledTime.toLocal();
+      if (nearestTargetLocal == null || targetLocal.isBefore(nearestTargetLocal)) {
+        nearestTargetLocal = targetLocal;
+      }
+
+      await _safeZonedSchedule(
+        id: _reminderId + dayConfig.day,
+        title: title,
+        body: body,
+        scheduledTime: scheduledTime,
+        notificationDetails: notificationDetails,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      );
+    }
+
+    if (nearestTargetLocal != null) {
+      final nowLocal = DateTime.now();
+      final delay = nearestTargetLocal.difference(nowLocal);
+
+      // 1. Eksekusi via in-app Timer instan saat app aktif
+      _activeReminderTimer = Timer(delay, () async {
+        await _notifications.show(
+          _reminderId,
+          title,
+          body,
+          notificationDetails,
+        );
+        developer.log('Active reminder timer fired and delivered notification (ID $_reminderId)');
+      });
+
+      // 2. Eksekusi via WorkManager JobScheduler
+      try {
+        await Workmanager().registerOneOffTask(
+          'daily_workout_reminder_job',
+          'workoutReminderTask',
+          initialDelay: delay,
+          inputData: {
+            'title': title,
+            'body': body,
+          },
+          existingWorkPolicy: ExistingWorkPolicy.replace,
+        );
+        developer.log('WorkManager daily task registered for delay: $delay');
+      } on Object catch (e) {
+        developer.log('WorkManager daily task error: $e');
+      }
+    }
+  }
+
+  tz.TZDateTime _nextInstanceOfDayAndTime(int dayOfWeek, int hour, int minute) {
     final nowLocal = DateTime.now();
-    var targetLocal = DateTime(
+    var scheduledLocal = DateTime(
       nowLocal.year,
       nowLocal.month,
       nowLocal.day,
-      settings.reminderHour,
-      settings.reminderMinute,
+      hour,
+      minute,
     );
-    if (targetLocal.isBefore(nowLocal)) {
-      targetLocal = targetLocal.add(const Duration(days: 1));
-    }
-    final delay = targetLocal.difference(nowLocal);
 
-    // 1. Eksekusi via in-app Timer instan
-    _activeReminderTimer = Timer(delay, () async {
-      await _notifications.show(
-        _reminderId,
-        title,
-        body,
-        notificationDetails,
-      );
-      developer.log('Active reminder timer fired and delivered notification (ID $_reminderId)');
-    });
-
-    // 2. Eksekusi via WorkManager JobScheduler (survives app force-kill / swipe-away)
-    try {
-      await Workmanager().registerOneOffTask(
-        'daily_workout_reminder_job',
-        'workoutReminderTask',
-        initialDelay: delay,
-        inputData: {
-          'title': title,
-          'body': body,
-        },
-        existingWorkPolicy: ExistingWorkPolicy.replace,
-      );
-      developer.log('WorkManager daily task registered for delay: $delay');
-    } on Object catch (e) {
-      developer.log('WorkManager daily task error: $e');
+    if (scheduledLocal.weekday == dayOfWeek && scheduledLocal.isBefore(nowLocal)) {
+      scheduledLocal = scheduledLocal.add(const Duration(days: 7));
+    } else {
+      while (scheduledLocal.weekday != dayOfWeek || scheduledLocal.isBefore(nowLocal)) {
+        scheduledLocal = scheduledLocal.add(const Duration(days: 1));
+      }
     }
 
-    // 3. Eksekusi via zonedSchedule AlarmManager sistem Android
-    await _safeZonedSchedule(
-      id: _reminderId,
-      title: title,
-      body: body,
-      scheduledTime: scheduledTime,
-      notificationDetails: notificationDetails,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+    return tz.TZDateTime.from(scheduledLocal, tz.local);
   }
 
   /// Helper privat untuk mencoba strategi penjadwalan secara aman dengan prioritas mode alarmClock.
@@ -439,22 +470,5 @@ class ReminderService {
               })
           .toList(),
     };
-  }
-
-  tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {
-    final nowLocal = DateTime.now();
-    var scheduledLocal = DateTime(
-      nowLocal.year,
-      nowLocal.month,
-      nowLocal.day,
-      hour,
-      minute,
-    );
-
-    if (scheduledLocal.isBefore(nowLocal)) {
-      scheduledLocal = scheduledLocal.add(const Duration(days: 1));
-    }
-
-    return tz.TZDateTime.from(scheduledLocal, tz.local);
   }
 }
