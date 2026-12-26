@@ -163,12 +163,7 @@ class _SettingsForm extends ConsumerWidget {
         if (drillMode == DrillMode.timer) ...[
           Builder(
             builder: (context) {
-              final totalTimerSeconds = settings.timerPrepSeconds +
-                  (settings.timerRounds * settings.timerRoundSeconds) +
-                  ((settings.timerRounds > 1 ? settings.timerRounds - 1 : 0) * settings.timerRestSeconds);
-              final totalTimerText = formatClock(Duration(seconds: totalTimerSeconds));
-              final theme = Theme.of(context);
-              final scheme = theme.colorScheme;
+              final scheme = Theme.of(context).colorScheme;
               final roundsOptions = List.generate(20, (i) => i + 1);
               final prepOptions = List.generate(31, (i) => i);
 
@@ -780,6 +775,7 @@ class _SettingsForm extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -789,127 +785,327 @@ class _SettingsForm extends ConsumerWidget {
             final currentSettings =
                 ref.watch(settingsProvider).value ?? settings;
             final notifier = ref.read(settingsProvider.notifier);
+            final scheme = Theme.of(context).colorScheme;
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
 
             return SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isEn ? 'Workout Reminder' : 'Pengingat Latihan',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(isEn
-                                    ? 'Daily Reminder'
-                                    : 'Pengingat Harian'),
-                                Text(
-                                  isEn
-                                      ? 'Receive a daily notification to stay consistent.'
-                                      : 'Terima notifikasi harian untuk menjaga konsistensi.',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: currentSettings.reminderEnabled,
-                            onChanged: (v) async {
-                              if (v) {
-                                await Permission.notification.request();
-                              }
-                              await notifier.change(
-                                  (s) => s.copyWith(reminderEnabled: v));
-                              setModalState(() {});
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (currentSettings.reminderEnabled) ...[
-                      const SizedBox(height: 12),
-                      InkWell(
-                        onTap: () async {
-                          final picked = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay(
-                              hour: currentSettings.reminderHour,
-                              minute: currentSettings.reminderMinute,
-                            ),
-                          );
-                          if (picked != null) {
-                            await notifier.change((s) => s.copyWith(
-                                  reminderHour: picked.hour,
-                                  reminderMinute: picked.minute,
-                                ));
-                            setModalState(() {});
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(14),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top Drag Handle
+                      Center(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
+                          width: 36,
+                          height: 4,
                           decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(14),
+                            color: scheme.outlineVariant.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(2),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(isEn ? 'Reminder Time' : 'Waktu Pengingat'),
-                              Row(
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        isEn ? 'Workout Reminder' : 'Pengingat Latihan',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Master Switch: Enable / Disable
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${currentSettings.reminderHour.toString().padLeft(2, '0')}:${currentSettings.reminderMinute.toString().padLeft(2, '0')}',
-                                    style: TextStyle(
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15,
-                                    ),
+                                    isEn ? 'Enable Reminder' : 'Aktifkan Pengingat',
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Icon(
-                                    Icons.access_time_rounded,
-                                    size: 18,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
+                                  Text(
+                                    isEn
+                                        ? 'Receive daily/weekly notifications to stay consistent.'
+                                        : 'Terima notifikasi untuk menjaga konsistensi latihan.',
+                                    style: Theme.of(context).textTheme.bodySmall,
                                   ),
                                 ],
                               ),
+                            ),
+                            Switch(
+                              value: currentSettings.reminderEnabled,
+                              onChanged: (v) async {
+                                if (v) {
+                                  await Permission.notification.request();
+                                }
+                                await notifier.change(
+                                    (s) => s.copyWith(reminderEnabled: v));
+                                setModalState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      if (currentSettings.reminderEnabled) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          isEn ? 'Schedule Mode' : 'Mode Jam',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Mode Switcher: Same time vs Custom time
+                        PillOptionSelector<bool>(
+                          options: const [false, true],
+                          selected: currentSettings.reminderCustomMode,
+                          onChanged: (customMode) async {
+                            await notifier.change(
+                                (s) => s.copyWith(reminderCustomMode: customMode));
+                            setModalState(() {});
+                          },
+                          labelBuilder: (customMode) => customMode
+                              ? (isEn ? 'Custom time per day' : 'Jam berbeda per hari')
+                              : (isEn ? 'Same time for all days' : 'Jam yang sama'),
+                        ),
+                        const SizedBox(height: 16),
+
+                        Text(
+                          isEn ? 'Days & Time' : 'Jadwal Hari & Waktu',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        // List 7 Days
+                        Container(
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
+                          ),
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < currentSettings.reminderDays.length; i++) ...[
+                                if (i > 0)
+                                  Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: scheme.outlineVariant.withValues(alpha: 0.3),
+                                  ),
+                                _buildDayTile(
+                                  context: context,
+                                  notifier: notifier,
+                                  settings: currentSettings,
+                                  dayConfig: currentSettings.reminderDays[i],
+                                  isEn: isEn,
+                                  setModalState: setModalState,
+                                ),
+                              ],
                             ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Quick Action Button: Apply time to all active days
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final firstActive = currentSettings.reminderDays.firstWhere(
+                              (d) => d.enabled,
+                              orElse: () => currentSettings.reminderDays.first,
+                            );
+                            final updatedDays = currentSettings.reminderDays.map((d) {
+                              if (d.enabled) {
+                                return d.copyWith(
+                                  hour: firstActive.hour,
+                                  minute: firstActive.minute,
+                                );
+                              }
+                              return d;
+                            }).toList();
+
+                            await notifier.change((s) => s.copyWith(
+                                  reminderHour: firstActive.hour,
+                                  reminderMinute: firstActive.minute,
+                                  reminderDays: updatedDays,
+                                ));
+                            setModalState(() {});
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 44),
+                            side: BorderSide(color: scheme.outlineVariant),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                          icon: Icon(Icons.flash_on_rounded, size: 16, color: primaryColor),
+                          label: Text(
+                            isEn
+                                ? 'Apply time to all active days'
+                                : 'Terapkan jam ini ke semua hari aktif',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: primaryColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+
+                      // Save Reminder Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                            backgroundColor: primaryColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                          child: Text(
+                            isEn ? 'SAVE REMINDER' : 'SIMPAN PENGINGAT',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
               ),
             );
           },
         );
       },
+    );
+  }
+
+  Widget _buildDayTile({
+    required BuildContext context,
+    required SettingsNotifier notifier,
+    required DrillSettings settings,
+    required ReminderDayConfig dayConfig,
+    required bool isEn,
+    required StateSetter setModalState,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
+
+    final timeText = dayConfig.enabled
+        ? '${dayConfig.hour.toString().padLeft(2, '0')}:${dayConfig.minute.toString().padLeft(2, '0')}'
+        : '--:--';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          Checkbox(
+            value: dayConfig.enabled,
+            activeColor: primaryColor,
+            onChanged: (v) async {
+              final updatedDays = settings.reminderDays.map((d) {
+                if (d.day == dayConfig.day) {
+                  return d.copyWith(enabled: v ?? false);
+                }
+                return d;
+              }).toList();
+              await notifier.change((s) => s.copyWith(reminderDays: updatedDays));
+              setModalState(() {});
+            },
+          ),
+          Expanded(
+            child: Text(
+              dayConfig.dayName(isEn),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: dayConfig.enabled ? scheme.onSurface : scheme.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: dayConfig.enabled
+                ? () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay(
+                        hour: dayConfig.hour,
+                        minute: dayConfig.minute,
+                      ),
+                    );
+                    if (picked != null) {
+                      if (!settings.reminderCustomMode) {
+                        // In Same Time mode: update all active days!
+                        final updatedDays = settings.reminderDays.map((d) {
+                          if (d.enabled) {
+                            return d.copyWith(hour: picked.hour, minute: picked.minute);
+                          }
+                          return d;
+                        }).toList();
+                        await notifier.change((s) => s.copyWith(
+                              reminderHour: picked.hour,
+                              reminderMinute: picked.minute,
+                              reminderDays: updatedDays,
+                            ));
+                      } else {
+                        // In Custom mode: update this day specifically!
+                        final updatedDays = settings.reminderDays.map((d) {
+                          if (d.day == dayConfig.day) {
+                            return d.copyWith(hour: picked.hour, minute: picked.minute);
+                          }
+                          return d;
+                        }).toList();
+                        await notifier.change((s) => s.copyWith(reminderDays: updatedDays));
+                      }
+                      setModalState(() {});
+                    }
+                  }
+                : null,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                children: [
+                  Text(
+                    timeText,
+                    style: TextStyle(
+                      color: dayConfig.enabled ? primaryColor : scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.access_time_rounded,
+                    size: 16,
+                    color: dayConfig.enabled ? primaryColor : scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

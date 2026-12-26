@@ -19,6 +19,17 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
     if (raw != null) {
       try {
         final m = jsonDecode(raw) as Map<String, dynamic>;
+        List<ReminderDayConfig> days = defaults.reminderDays;
+        if (m['reminderDays'] != null) {
+          try {
+            days = (m['reminderDays'] as List<dynamic>)
+                .map((e) => ReminderDayConfig.fromJson(e as Map<String, dynamic>))
+                .toList();
+          } on Object {
+            days = defaults.reminderDays;
+          }
+        }
+
         settings = DrillSettings(
           rounds: (m['rounds'] as num?)?.toInt() ?? defaults.rounds,
           roundSeconds: (m['roundSeconds'] as num?)?.toInt() ?? defaults.roundSeconds,
@@ -42,8 +53,10 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
           timerPrepSeconds:
               (m['timerPrepSeconds'] as num?)?.toInt() ?? defaults.timerPrepSeconds,
           reminderEnabled: m['reminderEnabled'] as bool? ?? defaults.reminderEnabled,
+          reminderCustomMode: m['reminderCustomMode'] as bool? ?? defaults.reminderCustomMode,
           reminderHour: (m['reminderHour'] as num?)?.toInt() ?? defaults.reminderHour,
           reminderMinute: (m['reminderMinute'] as num?)?.toInt() ?? defaults.reminderMinute,
+          reminderDays: days,
         );
       } on Object {
         settings = defaults;
@@ -125,8 +138,10 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         'timerRestSeconds': s.timerRestSeconds,
         'timerPrepSeconds': s.timerPrepSeconds,
         'reminderEnabled': s.reminderEnabled,
+        'reminderCustomMode': s.reminderCustomMode,
         'reminderHour': s.reminderHour,
         'reminderMinute': s.reminderMinute,
+        'reminderDays': s.reminderDays.map((d) => d.toJson()).toList(),
       }),
     );
   }
