@@ -519,6 +519,7 @@ class _SettingsForm extends ConsumerWidget {
         return Consumer(
           builder: (context, ref, _) {
             final currentState = ref.watch(presetStateProvider).value ?? state;
+            final isProUser = ref.watch(isProUserProvider);
             final userPresets = currentState.presets.where((p) => !p.builtIn).toList();
             final builtInPresets = currentState.presets.where((p) => p.builtIn).toList();
 
@@ -538,9 +539,13 @@ class _SettingsForm extends ConsumerWidget {
                               ),
                         ),
                         const Spacer(),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(context),
+                        InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(20),
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(Icons.close, size: 22),
+                          ),
                         ),
                       ],
                     ),
@@ -556,13 +561,16 @@ class _SettingsForm extends ConsumerWidget {
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           for (final p in builtInPresets)
                             ListTile(
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                               leading: Icon(
                                 currentState.activePresetId == p.id
-                                    ? Icons.check_circle
-                                    : Icons.stars_outlined,
+                                    ? Icons.check_circle_rounded
+                                    : Icons.star_outline_rounded,
                                 color: currentState.activePresetId == p.id
                                     ? Theme.of(context).colorScheme.primary
                                     : null,
@@ -573,13 +581,26 @@ class _SettingsForm extends ConsumerWidget {
                                 '${p.rounds} rounds · ${p.roundSeconds ~/ 60}m work · ${p.restSeconds}s rest',
                                 style: const TextStyle(fontSize: 12),
                               ),
+                              trailing: p.isPro && !isProUser
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: Icon(
+                                        Icons.lock_rounded,
+                                        size: 18,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                    )
+                                  : null,
                               onTap: () {
                                 Navigator.pop(context);
                                 _handleSelectPreset(context, ref, currentState, p.id);
                               },
                             ),
                           if (userPresets.isNotEmpty) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 12),
                             Text(
                               isEn ? 'My Presets' : 'Preset Saya',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -587,13 +608,16 @@ class _SettingsForm extends ConsumerWidget {
                                     color: Theme.of(context).colorScheme.primary,
                                   ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 4),
                             for (final p in userPresets)
                               ListTile(
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                                 leading: Icon(
                                   currentState.activePresetId == p.id
-                                      ? Icons.check_circle
-                                      : Icons.bookmark_outline,
+                                      ? Icons.check_circle_rounded
+                                      : Icons.tune_rounded,
                                   color: currentState.activePresetId == p.id
                                       ? Theme.of(context).colorScheme.primary
                                       : null,
@@ -606,9 +630,8 @@ class _SettingsForm extends ConsumerWidget {
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.edit_outlined, size: 20),
-                                      onPressed: () async {
+                                    InkWell(
+                                      onTap: () async {
                                         final newName = await _promptPresetName(
                                           context,
                                           ref,
@@ -622,10 +645,15 @@ class _SettingsForm extends ConsumerWidget {
                                               .renameUserPreset(p.id, newName);
                                         }
                                       },
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(6),
+                                        child: Icon(Icons.edit_outlined, size: 18),
+                                      ),
                                     ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 20),
-                                      onPressed: () async {
+                                    const SizedBox(width: 8),
+                                    InkWell(
+                                      onTap: () async {
                                         final confirm = await showDialog<bool>(
                                           context: context,
                                           builder: (_) => AlertDialog(
@@ -653,6 +681,11 @@ class _SettingsForm extends ConsumerWidget {
                                               .deleteUserPreset(p.id);
                                         }
                                       },
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(6),
+                                        child: Icon(Icons.delete_outline, size: 18),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1317,7 +1350,6 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                 (name) => presetNotifier.saveAsPreset(name),
               ),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              icon: const Icon(Icons.save_outlined, size: 18),
               label: const Text('Save as preset'),
             ),
           ),
@@ -1369,7 +1401,6 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                   (name) => presetNotifier.saveAsPreset(name),
                 ),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                icon: const Icon(Icons.save_outlined, size: 18),
                 label: const Text('Save as new'),
               ),
             ),
