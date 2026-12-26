@@ -89,6 +89,19 @@ class Preset {
       isPro: true,
     ),
     Preset(
+      id: 'builtin-defense-counter',
+      name: 'Defense & Counter Drill',
+      rounds: 6,
+      roundSeconds: 180,
+      restSeconds: 45,
+      prepSeconds: 5,
+      comboPauseSeconds: 1.5,
+      punchGapSeconds: 0.5,
+      shuffle: true,
+      builtIn: true,
+      isPro: true,
+    ),
+    Preset(
       id: 'builtin-championship',
       name: 'Championship Distance',
       rounds: 12,
@@ -123,6 +136,7 @@ class Preset {
       'builtin-pro-sparring' => isEn ? 'Pro Sparring Standard' : 'Sparring Pro (6 Ronde)',
       'builtin-heavy-bag' => isEn ? 'Heavy Bag Burnout' : 'Daya Tahan Sandsack (5 Ronde)',
       'builtin-speed-reflex' => isEn ? 'Speed & Reflex Drill' : 'Refleks & Kecepatan (4 Ronde)',
+      'builtin-defense-counter' => isEn ? 'Defense & Counter Drill' : 'Pertahanan & Counter (6 Ronde)',
       'builtin-championship' => isEn ? 'Championship Distance' : 'Sabuk Juara (12 Ronde)',
       _ => name,
     };

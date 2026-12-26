@@ -40,7 +40,7 @@ void main() {
     });
 
     test('Built-in presets contain correct initial values', () {
-      expect(Preset.builtIns.length, 5);
+      expect(Preset.builtIns.length, 6);
 
       final amateur = Preset.builtIns.firstWhere((p) => p.id == 'builtin-amateur');
       expect(amateur.rounds, 3);
@@ -48,6 +48,12 @@ void main() {
       expect(amateur.restSeconds, 60);
       expect(amateur.prepSeconds, 5);
       expect(amateur.isPro, isFalse);
+
+      final defense = Preset.builtIns.firstWhere((p) => p.id == 'builtin-defense-counter');
+      expect(defense.rounds, 6);
+      expect(defense.roundSeconds, 180);
+      expect(defense.restSeconds, 45);
+      expect(defense.isPro, isTrue);
 
       final championship = Preset.builtIns.firstWhere((p) => p.id == 'builtin-championship');
       expect(championship.rounds, 12);

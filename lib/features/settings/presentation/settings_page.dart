@@ -288,73 +288,199 @@ class _SettingsForm extends ConsumerWidget {
   }
 
   void _showProPaywall(BuildContext context, WidgetRef ref, bool isEn) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
+
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFB300).withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top drag handle pill
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                  child: const Icon(Icons.workspace_premium_rounded, size: 32, color: Color(0xFFFFB300)),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  isEn ? 'Unlock Boxing Drill PRO 👑' : 'Buka Boxing Drill PRO 👑',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isEn
-                      ? 'Access all 5 authentic Pro boxing presets (Cardio, Sparring, Heavy Bag, Speed & Championship Distance), remove all ads, and unlock unlimited custom combos!'
-                      : 'Akses semua 5 preset Pro autentik (Cardio, Sparring, Sandsack, Speed & Championship), bebas semua iklan, dan buka slot combo tanpa batas!',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () {
-                    ref.read(isProUserProvider.notifier).state = true;
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(isEn ? 'Boxing Drill PRO Unlocked!' : 'Boxing Drill PRO Berhasil Dibuka!'),
-                      ),
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  const SizedBox(height: 16),
+
+                  // Title
+                  Text(
+                    'Unlock Boxing Drill PRO',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
                   ),
-                  child: Text(isEn ? 'UNLOCK PRO — Rp 29.000' : 'BUKA PRO — Rp 29.000'),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(isEn ? 'Maybe Later' : 'Nanti Saja'),
-                ),
-              ],
+                  const SizedBox(height: 6),
+
+                  // Subtitle
+                  Text(
+                    'Get unlimited custom combos, remove all ads, and access 5 pro presets.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 14,
+                          height: 1.35,
+                        ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: scheme.outlineVariant.withValues(alpha: 0.4),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Feature 1: Remove All Ads
+                  _buildPaywallItem(
+                    primaryColor: primaryColor,
+                    scheme: scheme,
+                    title: 'Remove All Ads',
+                    subtitle: 'No banner ads or interruptions during workouts',
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Feature 2: Unlimited Custom Combos
+                  _buildPaywallItem(
+                    primaryColor: primaryColor,
+                    scheme: scheme,
+                    title: 'Unlimited Custom Combos',
+                    subtitle: 'Create endless punch sequences without restrictions',
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Feature 3: 5 Pro Presets (built-in)
+                  _buildPaywallItem(
+                    primaryColor: primaryColor,
+                    scheme: scheme,
+                    title: '5 Pro Presets (built-in)',
+                    subtitle: 'Heavy Bag Burnout, Speed & Reflex, and more',
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Feature 4: Create Custom Presets
+                  _buildPaywallItem(
+                    primaryColor: primaryColor,
+                    scheme: scheme,
+                    title: 'Create Custom Presets',
+                    subtitle: 'Save your own training settings',
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Unlock Pro Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        ref.read(isProUserProvider.notifier).state = true;
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isEn ? 'Boxing Drill PRO Unlocked!' : 'Boxing Drill PRO Berhasil Dibuka!',
+                            ),
+                          ),
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                        backgroundColor: primaryColor,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      child: const Text('Unlock Pro — Rp 29.000'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Maybe Later Button
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(
+                        'Maybe Later',
+                        style: TextStyle(
+                          color: primaryColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPaywallItem({
+    required Color primaryColor,
+    required ColorScheme scheme,
+    required String title,
+    required String subtitle,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.check_circle_rounded,
+          color: primaryColor,
+          size: 22,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

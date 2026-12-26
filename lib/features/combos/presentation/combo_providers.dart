@@ -30,3 +30,24 @@ class ComboListNotifier extends AsyncNotifier<List<Combo>> {
     await ref.read(comboRepositoryProvider).save(next);
   }
 }
+
+/// Provider limit kuota combo kustom untuk pengguna gratis. Persisten di SharedPreferences.
+final customComboLimitProvider =
+    NotifierProvider<CustomComboLimitNotifier, int>(CustomComboLimitNotifier.new);
+
+class CustomComboLimitNotifier extends Notifier<int> {
+  static const _key = 'custom_combo_limit.v1';
+  static const defaultLimit = 5;
+
+  @override
+  int build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return prefs.getInt(_key) ?? defaultLimit;
+  }
+
+  Future<void> incrementLimit() async {
+    state = state + 1;
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setInt(_key, state);
+  }
+}
