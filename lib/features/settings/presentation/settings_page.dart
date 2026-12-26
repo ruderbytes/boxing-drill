@@ -1,6 +1,7 @@
 import 'package:combo_caller/core/widgets/pill_option_selector.dart';
 import 'package:combo_caller/features/settings/domain/entities/drill_settings.dart';
 import 'package:combo_caller/features/settings/presentation/settings_providers.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -1106,7 +1107,7 @@ class _SavedPresetsCard extends ConsumerWidget {
   }
 }
 
-/// Kartu 2: Time & Rhythm (dengan Sliders, Toggle, dan Action Buttons Dinamis)
+/// Kartu 2: Time & Rhythm (dengan Row Tiles Nilai Merah, Toggle, dan Action Buttons Dinamis)
 class _TimeAndRhythmCard extends ConsumerWidget {
   const _TimeAndRhythmCard({
     required this.drillMode,
@@ -1126,6 +1127,8 @@ class _TimeAndRhythmCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = presetState.activeSettings;
     final type = presetState.activeType;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     // Subtitle deskripsi dinamis
     Widget subtitleWidget;
@@ -1196,75 +1199,122 @@ class _TimeAndRhythmCard extends ConsumerWidget {
       }
     }
 
+    final roundsOptions = List.generate(20, (i) => i + 1); // 1 to 20
+    final prepOptions = List.generate(31, (i) => i); // 0 to 30
+    final comboPauseOptions = List.generate(20, (i) => (i + 1) * 0.5); // 0.5 to 10.0
+    final punchGapOptions = List.generate(19, (i) => ((i + 2) * 0.1).roundToDouble() / 10); // 0.2 to 2.0
+
     return _SectionCard(
-      title: drillMode == DrillMode.combo ? 'Time & Rhythm' : 'Time',
+      title: drillMode == DrillMode.combo ? 'Time & Rhythm' : 'Time Settings',
       subtitleWidget: subtitleWidget,
       children: [
-        _SliderTile(
+        _ValueTile(
           label: 'Rounds',
           valueText: '${s.rounds}',
-          value: s.rounds.toDouble(),
-          min: 1,
-          max: 20,
-          divisions: 19,
-          onChanged: (v) =>
-              presetNotifier.updateActiveSettings((st) => st.copyWith(rounds: v.round())),
+          onTap: () {
+            _showSingleValuePickerSheet<int>(
+              context: context,
+              title: 'Rounds',
+              initialValue: s.rounds,
+              options: roundsOptions,
+              formatVal: (val) => '$val',
+              defaultValue: 3,
+              isEn: isEn,
+              onSave: (val) => presetNotifier.updateActiveSettings((st) => st.copyWith(rounds: val)),
+            );
+          },
         ),
-        _SliderTile(
+        Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+        _ValueTile(
           label: 'Round duration',
           valueText: '${s.roundSeconds} sec',
-          value: s.roundSeconds.toDouble(),
-          min: 30,
-          max: 600,
-          divisions: 57,
-          onChanged: (v) =>
-              presetNotifier.updateActiveSettings((st) => st.copyWith(roundSeconds: v.round())),
+          onTap: () {
+            _showDoubleDurationPickerSheet(
+              context: context,
+              title: 'Round duration',
+              initialSeconds: s.roundSeconds,
+              minSeconds: 30,
+              maxSeconds: 600,
+              defaultSeconds: 180,
+              isEn: isEn,
+              onSave: (val) => presetNotifier.updateActiveSettings((st) => st.copyWith(roundSeconds: val)),
+            );
+          },
         ),
-        _SliderTile(
+        Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+        _ValueTile(
           label: 'Rest duration',
           valueText: '${s.restSeconds} sec',
-          value: s.restSeconds.toDouble(),
-          min: 0,
-          max: 180,
-          divisions: 36,
-          onChanged: (v) =>
-              presetNotifier.updateActiveSettings((st) => st.copyWith(restSeconds: v.round())),
+          onTap: () {
+            _showDoubleDurationPickerSheet(
+              context: context,
+              title: 'Rest duration',
+              initialSeconds: s.restSeconds,
+              minSeconds: 0,
+              maxSeconds: 180,
+              defaultSeconds: 60,
+              isEn: isEn,
+              onSave: (val) => presetNotifier.updateActiveSettings((st) => st.copyWith(restSeconds: val)),
+            );
+          },
         ),
-        _SliderTile(
+        Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+        _ValueTile(
           label: 'Preparation time',
           valueText: '${s.prepSeconds} sec',
-          value: s.prepSeconds.toDouble(),
-          min: 0,
-          max: 30,
-          divisions: 30,
-          onChanged: (v) =>
-              presetNotifier.updateActiveSettings((st) => st.copyWith(prepSeconds: v.round())),
+          onTap: () {
+            _showSingleValuePickerSheet<int>(
+              context: context,
+              title: 'Preparation time',
+              initialValue: s.prepSeconds,
+              options: prepOptions,
+              formatVal: (val) => '$val sec',
+              defaultValue: 5,
+              isEn: isEn,
+              onSave: (val) => presetNotifier.updateActiveSettings((st) => st.copyWith(prepSeconds: val)),
+            );
+          },
         ),
         if (drillMode == DrillMode.combo) ...[
-          _SliderTile(
+          Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+          _ValueTile(
             label: 'Pause between combos',
             valueText: '${s.comboPauseSeconds.toStringAsFixed(1)} sec',
-            value: s.comboPauseSeconds,
-            min: 0.5,
-            max: 10,
-            divisions: 19,
-            onChanged: (v) => presetNotifier
-                .updateActiveSettings((st) => st.copyWith(comboPauseSeconds: _round1(v))),
+            onTap: () {
+              _showSingleValuePickerSheet<double>(
+                context: context,
+                title: 'Pause between combos',
+                initialValue: _round1(s.comboPauseSeconds),
+                options: comboPauseOptions,
+                formatVal: (val) => '${val.toStringAsFixed(1)} sec',
+                defaultValue: 2.0,
+                isEn: isEn,
+                onSave: (val) => presetNotifier.updateActiveSettings((st) => st.copyWith(comboPauseSeconds: val)),
+              );
+            },
           ),
-          _SliderTile(
+          Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+          _ValueTile(
             label: 'Pause between punches',
             valueText: '${s.punchGapSeconds.toStringAsFixed(1)} sec',
-            value: s.punchGapSeconds,
-            min: 0.2,
-            max: 2,
-            divisions: 18,
-            onChanged: (v) => presetNotifier
-                .updateActiveSettings((st) => st.copyWith(punchGapSeconds: _round1(v))),
+            onTap: () {
+              _showSingleValuePickerSheet<double>(
+                context: context,
+                title: 'Pause between punches',
+                initialValue: _round1(s.punchGapSeconds),
+                options: punchGapOptions,
+                formatVal: (val) => '${val.toStringAsFixed(1)} sec',
+                defaultValue: 0.6,
+                isEn: isEn,
+                onSave: (val) => presetNotifier.updateActiveSettings((st) => st.copyWith(punchGapSeconds: val)),
+              );
+            },
           ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              color: scheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -1276,7 +1326,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                       const Text('Shuffle combos'),
                       Text(
                         'Randomize combo sequence each round for reflexes.',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ),
@@ -1804,4 +1854,400 @@ class _DrillModeSwitcher extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ValueTile extends StatelessWidget {
+  const _ValueTile({
+    required this.label,
+    required this.valueText,
+    required this.onTap,
+  });
+
+  final String label;
+  final String valueText;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+            ),
+            Text(
+              valueText,
+              style: TextStyle(
+                color: primaryColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void _showSingleValuePickerSheet<T extends num>({
+  required BuildContext context,
+  required String title,
+  required T initialValue,
+  required List<T> options,
+  required String Function(T val) formatVal,
+  required ValueChanged<T> onSave,
+  required T defaultValue,
+  required bool isEn,
+}) {
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  final isDark = theme.brightness == Brightness.dark;
+  final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
+
+  int selectedIndex = options.indexOf(initialValue);
+  if (selectedIndex < 0) selectedIndex = 0;
+
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (context) {
+      return StatefulBuilder(
+        builder: (context, setModalState) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                        ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 160,
+                    child: CupertinoPicker(
+                      itemExtent: 44,
+                      scrollController: FixedExtentScrollController(initialItem: selectedIndex),
+                      selectionOverlay: Container(
+                        decoration: BoxDecoration(
+                          border: Border.symmetric(
+                            horizontal: BorderSide(
+                              color: primaryColor,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      onSelectedItemChanged: (idx) {
+                        setModalState(() {
+                          selectedIndex = idx;
+                        });
+                      },
+                      children: [
+                        for (var i = 0; i < options.length; i++)
+                          Center(
+                            child: Text(
+                              formatVal(options[i]),
+                              style: TextStyle(
+                                fontSize: i == selectedIndex ? 28 : 22,
+                                fontWeight: i == selectedIndex ? FontWeight.w800 : FontWeight.w500,
+                                color: i == selectedIndex
+                                    ? primaryColor
+                                    : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            final defaultIndex = options.indexOf(defaultValue);
+                            if (defaultIndex >= 0) {
+                              setModalState(() {
+                                selectedIndex = defaultIndex;
+                              });
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            side: BorderSide(color: scheme.outlineVariant),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                            foregroundColor: primaryColor,
+                          ),
+                          child: Text(
+                            isEn ? 'Reset' : 'Reset',
+                            style: TextStyle(color: primaryColor, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            onSave(options[selectedIndex]);
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            backgroundColor: primaryColor,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                          ),
+                          child: Text(
+                            isEn ? 'Save' : 'Simpan',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+void _showDoubleDurationPickerSheet({
+  required BuildContext context,
+  required String title,
+  required int initialSeconds,
+  required ValueChanged<int> onSave,
+  required int defaultSeconds,
+  required bool isEn,
+  int minSeconds = 0,
+  int maxSeconds = 600,
+}) {
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  final isDark = theme.brightness == Brightness.dark;
+  final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
+
+  int selectedMinutes = initialSeconds ~/ 60;
+  int selectedSeconds = initialSeconds % 60;
+
+  final minutesOptions = List.generate(11, (i) => i);
+  final secondsOptions = List.generate(60, (i) => i);
+
+  int minIndex = minutesOptions.indexOf(selectedMinutes).clamp(0, minutesOptions.length - 1);
+  int secIndex = secondsOptions.indexOf(selectedSeconds).clamp(0, secondsOptions.length - 1);
+
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (context) {
+      return StatefulBuilder(
+        builder: (context, setModalState) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                        ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 160,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: CupertinoPicker(
+                            itemExtent: 44,
+                            scrollController: FixedExtentScrollController(initialItem: minIndex),
+                            selectionOverlay: Container(
+                              decoration: BoxDecoration(
+                                border: Border.symmetric(
+                                  horizontal: BorderSide(
+                                    color: primaryColor,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            onSelectedItemChanged: (idx) {
+                              setModalState(() {
+                                minIndex = idx;
+                              });
+                            },
+                            children: [
+                              for (var i = 0; i < minutesOptions.length; i++)
+                                Center(
+                                  child: Text(
+                                    '${minutesOptions[i]}',
+                                    style: TextStyle(
+                                      fontSize: i == minIndex ? 28 : 22,
+                                      fontWeight: i == minIndex ? FontWeight.w800 : FontWeight.w500,
+                                      color: i == minIndex
+                                          ? primaryColor
+                                          : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          ':',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: primaryColor,
+                          ),
+                        ),
+                        Expanded(
+                          child: CupertinoPicker(
+                            itemExtent: 44,
+                            scrollController: FixedExtentScrollController(initialItem: secIndex),
+                            selectionOverlay: Container(
+                              decoration: BoxDecoration(
+                                border: Border.symmetric(
+                                  horizontal: BorderSide(
+                                    color: primaryColor,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            onSelectedItemChanged: (idx) {
+                              setModalState(() {
+                                secIndex = idx;
+                              });
+                            },
+                            children: [
+                              for (var i = 0; i < secondsOptions.length; i++)
+                                Center(
+                                  child: Text(
+                                    '${secondsOptions[i]}',
+                                    style: TextStyle(
+                                      fontSize: i == secIndex ? 28 : 22,
+                                      fontWeight: i == secIndex ? FontWeight.w800 : FontWeight.w500,
+                                      color: i == secIndex
+                                          ? primaryColor
+                                          : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            final defMin = defaultSeconds ~/ 60;
+                            final defSec = defaultSeconds % 60;
+                            final mIdx = minutesOptions.indexOf(defMin).clamp(0, minutesOptions.length - 1);
+                            final sIdx = secondsOptions.indexOf(defSec).clamp(0, secondsOptions.length - 1);
+                            setModalState(() {
+                              minIndex = mIdx;
+                              secIndex = sIdx;
+                            });
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            side: BorderSide(color: scheme.outlineVariant),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                          ),
+                          child: Text(
+                            isEn ? 'Reset' : 'Reset',
+                            style: TextStyle(color: primaryColor, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            final total = (minutesOptions[minIndex] * 60) + secondsOptions[secIndex];
+                            final clamped = total.clamp(minSeconds, maxSeconds);
+                            Navigator.pop(context);
+                            onSave(clamped);
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            backgroundColor: primaryColor,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                          ),
+                          child: Text(
+                            isEn ? 'Save' : 'Simpan',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
 }
