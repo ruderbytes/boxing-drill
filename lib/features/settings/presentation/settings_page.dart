@@ -859,29 +859,43 @@ class _SettingsForm extends ConsumerWidget {
                       ),
 
                       if (currentSettings.reminderEnabled) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          isEn ? 'Schedule Mode' : 'Mode Jam',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurfaceVariant,
+                        const SizedBox(height: 12),
+                        // Mode Switch: Custom time per day
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-
-                        // Mode Switcher: Same time vs Custom time
-                        PillOptionSelector<bool>(
-                          options: const [false, true],
-                          selected: currentSettings.reminderCustomMode,
-                          onChanged: (customMode) async {
-                            await notifier.change(
-                                (s) => s.copyWith(reminderCustomMode: customMode));
-                            setModalState(() {});
-                          },
-                          labelBuilder: (customMode) => customMode
-                              ? (isEn ? 'Custom time per day' : 'Jam berbeda per hari')
-                              : (isEn ? 'Same time for all days' : 'Jam yang sama'),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isEn ? 'Custom time per day' : 'Jam berbeda per hari',
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                    Text(
+                                      isEn
+                                          ? 'Set different reminder time for each day.'
+                                          : 'Atur jam pengingat khusus untuk tiap hari.',
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: currentSettings.reminderCustomMode,
+                                onChanged: (customMode) async {
+                                  await notifier.change(
+                                      (s) => s.copyWith(reminderCustomMode: customMode));
+                                  setModalState(() {});
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 16),
 
@@ -921,51 +935,6 @@ class _SettingsForm extends ConsumerWidget {
                                 ),
                               ],
                             ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Quick Action Button: Apply time to all active days
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final firstActive = currentSettings.reminderDays.firstWhere(
-                              (d) => d.enabled,
-                              orElse: () => currentSettings.reminderDays.first,
-                            );
-                            final updatedDays = currentSettings.reminderDays.map((d) {
-                              if (d.enabled) {
-                                return d.copyWith(
-                                  hour: firstActive.hour,
-                                  minute: firstActive.minute,
-                                );
-                              }
-                              return d;
-                            }).toList();
-
-                            await notifier.change((s) => s.copyWith(
-                                  reminderHour: firstActive.hour,
-                                  reminderMinute: firstActive.minute,
-                                  reminderDays: updatedDays,
-                                ));
-                            setModalState(() {});
-                          },
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 44),
-                            side: BorderSide(color: scheme.outlineVariant),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                          ),
-                          icon: Icon(Icons.flash_on_rounded, size: 16, color: primaryColor),
-                          label: Text(
-                            isEn
-                                ? 'Apply time to all active days'
-                                : 'Terapkan jam ini ke semua hari aktif',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: primaryColor,
-                            ),
                           ),
                         ),
                       ],
