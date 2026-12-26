@@ -159,56 +159,130 @@ class _SettingsForm extends ConsumerWidget {
           const SizedBox(height: 10),
         ],
 
-        // Kartu khusus mode Timer: Timer Settings murni
+        // Kartu khusus mode Timer: Timer Settings murni dengan Row Tiles & Cupertino Wheel Pickers
         if (drillMode == DrillMode.timer) ...[
-          _SectionCard(
-            title: isEn ? 'Timer Settings' : 'Pengaturan Timer',
-            children: [
-              _SliderTile(
-                label: isEn ? 'Rounds' : 'Jumlah ronde',
-                valueText: '${settings.timerRounds}',
-                value: settings.timerRounds.toDouble(),
-                min: 1,
-                max: 20,
-                divisions: 19,
-                onChanged: (v) => ref
-                    .read(settingsProvider.notifier)
-                    .change((s) => s.copyWith(timerRounds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Round duration' : 'Durasi ronde',
-                valueText: '${settings.timerRoundSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.timerRoundSeconds.toDouble(),
-                min: 30,
-                max: 600,
-                divisions: 57,
-                onChanged: (v) => ref
-                    .read(settingsProvider.notifier)
-                    .change((s) => s.copyWith(timerRoundSeconds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Rest' : 'Istirahat',
-                valueText: '${settings.timerRestSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.timerRestSeconds.toDouble(),
-                min: 0,
-                max: 180,
-                divisions: 36,
-                onChanged: (v) => ref
-                    .read(settingsProvider.notifier)
-                    .change((s) => s.copyWith(timerRestSeconds: v.round())),
-              ),
-              _SliderTile(
-                label: isEn ? 'Preparation time' : 'Waktu persiapan',
-                valueText: '${settings.timerPrepSeconds} ${isEn ? 'sec' : 'detik'}',
-                value: settings.timerPrepSeconds.toDouble(),
-                min: 0,
-                max: 30,
-                divisions: 30,
-                onChanged: (v) => ref
-                    .read(settingsProvider.notifier)
-                    .change((s) => s.copyWith(timerPrepSeconds: v.round())),
-              ),
-            ],
+          Builder(
+            builder: (context) {
+              final totalTimerSeconds = settings.timerPrepSeconds +
+                  (settings.timerRounds * settings.timerRoundSeconds) +
+                  ((settings.timerRounds > 1 ? settings.timerRounds - 1 : 0) * settings.timerRestSeconds);
+              final totalTimerText = formatClock(Duration(seconds: totalTimerSeconds));
+              final theme = Theme.of(context);
+              final scheme = theme.colorScheme;
+              final roundsOptions = List.generate(20, (i) => i + 1);
+              final prepOptions = List.generate(31, (i) => i);
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Total workout',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                              ),
+                        ),
+                        Text(
+                          totalTimerText,
+                          style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            color: scheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _SectionCard(
+                    title: isEn ? 'Timer Settings' : 'Pengaturan Timer',
+                    children: [
+                      _ValueTile(
+                        label: isEn ? 'Rounds' : 'Jumlah ronde',
+                        valueText: '${settings.timerRounds}',
+                        onTap: () {
+                          _showSingleValuePickerSheet<int>(
+                            context: context,
+                            title: isEn ? 'Rounds' : 'Jumlah ronde',
+                            initialValue: settings.timerRounds,
+                            options: roundsOptions,
+                            formatVal: (val) => '$val',
+                            defaultValue: 5,
+                            isEn: isEn,
+                            onSave: (val) => ref
+                                .read(settingsProvider.notifier)
+                                .change((s) => s.copyWith(timerRounds: val)),
+                          );
+                        },
+                      ),
+                      Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+                      _ValueTile(
+                        label: isEn ? 'Round duration' : 'Durasi ronde',
+                        valueText: '${settings.timerRoundSeconds} sec',
+                        onTap: () {
+                          _showDoubleDurationPickerSheet(
+                            context: context,
+                            title: isEn ? 'Round duration' : 'Durasi ronde',
+                            initialSeconds: settings.timerRoundSeconds,
+                            minSeconds: 30,
+                            maxSeconds: 600,
+                            defaultSeconds: 120,
+                            isEn: isEn,
+                            onSave: (val) => ref
+                                .read(settingsProvider.notifier)
+                                .change((s) => s.copyWith(timerRoundSeconds: val)),
+                          );
+                        },
+                      ),
+                      Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+                      _ValueTile(
+                        label: isEn ? 'Rest duration' : 'Istirahat',
+                        valueText: '${settings.timerRestSeconds} sec',
+                        onTap: () {
+                          _showDoubleDurationPickerSheet(
+                            context: context,
+                            title: isEn ? 'Rest duration' : 'Istirahat',
+                            initialSeconds: settings.timerRestSeconds,
+                            minSeconds: 0,
+                            maxSeconds: 180,
+                            defaultSeconds: 30,
+                            isEn: isEn,
+                            onSave: (val) => ref
+                                .read(settingsProvider.notifier)
+                                .change((s) => s.copyWith(timerRestSeconds: val)),
+                          );
+                        },
+                      ),
+                      Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+                      _ValueTile(
+                        label: isEn ? 'Preparation time' : 'Waktu persiapan',
+                        valueText: '${settings.timerPrepSeconds} sec',
+                        onTap: () {
+                          _showSingleValuePickerSheet<int>(
+                            context: context,
+                            title: isEn ? 'Preparation time' : 'Waktu persiapan',
+                            initialValue: settings.timerPrepSeconds,
+                            options: prepOptions,
+                            formatVal: (val) => '$val sec',
+                            defaultValue: 5,
+                            isEn: isEn,
+                            onSave: (val) => ref
+                                .read(settingsProvider.notifier)
+                                .change((s) => s.copyWith(timerPrepSeconds: val)),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 10),
         ],
@@ -1757,42 +1831,10 @@ class _SectionLabel extends StatelessWidget {
       );
 }
 
-class _SliderTile extends StatelessWidget {
-  const _SliderTile({
-    required this.label,
-    required this.valueText,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String valueText;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [Text(label), Text(valueText)],
-          ),
-          Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
-          ),
-        ],
-      );
+String formatClock(Duration d) {
+  final totalSeconds = (d.inMilliseconds / 1000).ceil();
+  final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+  return '${totalSeconds ~/ 60}:$seconds';
 }
 
 /// Switcher Pill untuk mode Drill (Combo / Timer) persis seperti pada screen Drill.
