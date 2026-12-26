@@ -219,18 +219,35 @@ class _SettingsForm extends ConsumerWidget {
           _SectionCard(
             title: isEn ? 'Voice & Stance' : 'Suara & Kuda-kuda',
             children: [
-              _SliderTile(
+              _ValueTile(
                 label: isEn ? 'Speech rate' : 'Kecepatan suara',
                 valueText: '${settings.speechRate.toStringAsFixed(1)}x',
-                value: settings.speechRate,
-                min: 0.7,
-                max: 1.8,
-                divisions: 11,
-                onChanged: (v) => ref
-                    .read(settingsProvider.notifier)
-                    .change((s) => s.copyWith(speechRate: _round1(v))),
+                onTap: () {
+                  final speechRateOptions = List.generate(
+                    12,
+                    (i) => (7 + i) / 10.0,
+                  ); // 0.7 to 1.8
+
+                  _showSingleValuePickerSheet<double>(
+                    context: context,
+                    title: isEn ? 'Speech rate' : 'Kecepatan suara',
+                    initialValue: _round1(settings.speechRate),
+                    options: speechRateOptions,
+                    formatVal: (val) => '${val.toStringAsFixed(1)}x',
+                    defaultValue: 1.1,
+                    isEn: isEn,
+                    onSave: (val) => ref
+                        .read(settingsProvider.notifier)
+                        .change((s) => s.copyWith(speechRate: val)),
+                  );
+                },
               ),
-              const SizedBox(height: 8),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+              const SizedBox(height: 12),
               _SectionLabel(isEn ? 'Stance' : 'Kuda-kuda'),
               const SizedBox(height: 8),
               PillOptionSelector<Stance>(
@@ -1202,7 +1219,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
     final roundsOptions = List.generate(20, (i) => i + 1); // 1 to 20
     final prepOptions = List.generate(31, (i) => i); // 0 to 30
     final comboPauseOptions = List.generate(20, (i) => (i + 1) * 0.5); // 0.5 to 10.0
-    final punchGapOptions = List.generate(19, (i) => ((i + 2) * 0.1).roundToDouble() / 10); // 0.2 to 2.0
+    final punchGapOptions = List.generate(19, (i) => (2 + i) / 10.0); // 0.2 to 2.0
 
     return _SectionCard(
       title: drillMode == DrillMode.combo ? 'Time & Rhythm' : 'Time Settings',
@@ -1994,49 +2011,23 @@ void _showSingleValuePickerSheet<T extends num>({
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            final defaultIndex = options.indexOf(defaultValue);
-                            if (defaultIndex >= 0) {
-                              setModalState(() {
-                                selectedIndex = defaultIndex;
-                              });
-                            }
-                          },
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                            side: BorderSide(color: scheme.outlineVariant),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                            foregroundColor: primaryColor,
-                          ),
-                          child: Text(
-                            isEn ? 'Reset' : 'Reset',
-                            style: TextStyle(color: primaryColor, fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onSave(options[selectedIndex]);
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        backgroundColor: primaryColor,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            onSave(options[selectedIndex]);
-                          },
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                            backgroundColor: primaryColor,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                          ),
-                          child: Text(
-                            isEn ? 'Save' : 'Simpan',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                      child: Text(
+                        isEn ? 'Save' : 'Simpan',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -2195,52 +2186,25 @@ void _showDoubleDurationPickerSheet({
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            final defMin = defaultSeconds ~/ 60;
-                            final defSec = defaultSeconds % 60;
-                            final mIdx = minutesOptions.indexOf(defMin).clamp(0, minutesOptions.length - 1);
-                            final sIdx = secondsOptions.indexOf(defSec).clamp(0, secondsOptions.length - 1);
-                            setModalState(() {
-                              minIndex = mIdx;
-                              secIndex = sIdx;
-                            });
-                          },
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                            side: BorderSide(color: scheme.outlineVariant),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                          ),
-                          child: Text(
-                            isEn ? 'Reset' : 'Reset',
-                            style: TextStyle(color: primaryColor, fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        final total = (minutesOptions[minIndex] * 60) + secondsOptions[secIndex];
+                        final clamped = total.clamp(minSeconds, maxSeconds);
+                        Navigator.pop(context);
+                        onSave(clamped);
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        backgroundColor: primaryColor,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () {
-                            final total = (minutesOptions[minIndex] * 60) + secondsOptions[secIndex];
-                            final clamped = total.clamp(minSeconds, maxSeconds);
-                            Navigator.pop(context);
-                            onSave(clamped);
-                          },
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                            backgroundColor: primaryColor,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                          ),
-                          child: Text(
-                            isEn ? 'Save' : 'Simpan',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                      child: Text(
+                        isEn ? 'Save' : 'Simpan',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
