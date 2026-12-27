@@ -7,15 +7,35 @@ enum Difficulty { beginner, intermediate, advanced }
 
 extension DifficultyLabel on Difficulty {
   String labelFor(VoiceLanguage lang) {
-    final isEn = lang == VoiceLanguage.english;
     return switch (this) {
-      Difficulty.beginner => isEn ? 'Beginner' : 'Pemula',
-      Difficulty.intermediate => isEn ? 'Intermediate' : 'Menengah',
-      Difficulty.advanced => isEn ? 'Advanced' : 'Lanjut',
+      Difficulty.beginner => tr(
+          lang,
+          en: 'Beginner',
+          id: 'Pemula',
+          es: 'Principiante',
+          ja: '初心者',
+          fr: 'Débutant',
+        ),
+      Difficulty.intermediate => tr(
+          lang,
+          en: 'Intermediate',
+          id: 'Menengah',
+          es: 'Intermedio',
+          ja: '中級者',
+          fr: 'Intermédiaire',
+        ),
+      Difficulty.advanced => tr(
+          lang,
+          en: 'Advanced',
+          id: 'Lanjut',
+          es: 'Avanzado',
+          ja: '上級者',
+          fr: 'Avancé',
+        ),
     };
   }
 
-  String get label => labelFor(VoiceLanguage.indonesian);
+  String get label => labelFor(VoiceLanguage.english);
 }
 
 @immutable

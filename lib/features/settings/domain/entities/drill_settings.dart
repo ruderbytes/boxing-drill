@@ -4,13 +4,41 @@ enum Stance { orthodox, southpaw }
 
 enum VoiceLanguage {
   english('en', 'en-US'),
-  indonesian('id', 'id-ID');
+  indonesian('id', 'id-ID'),
+  spanish('es', 'es-ES'),
+  japanese('ja', 'ja-JP'),
+  french('fr', 'fr-FR');
 
   const VoiceLanguage(this.code, this.ttsLocale);
 
   /// Nama folder aset: assets/audio/voices/<code>/
   final String code;
   final String ttsLocale;
+
+  String get displayName => switch (this) {
+        english => 'English',
+        indonesian => 'Bahasa Indonesia',
+        spanish => 'Español',
+        japanese => '日本語',
+        french => 'Français',
+      };
+}
+
+String tr(
+  VoiceLanguage lang, {
+  required String en,
+  required String id,
+  String? es,
+  String? ja,
+  String? fr,
+}) {
+  return switch (lang) {
+    VoiceLanguage.english => en,
+    VoiceLanguage.indonesian => id,
+    VoiceLanguage.spanish => es ?? en,
+    VoiceLanguage.japanese => ja ?? en,
+    VoiceLanguage.french => fr ?? en,
+  };
 }
 
 @immutable
@@ -27,28 +55,112 @@ class ReminderDayConfig {
   final int hour;
   final int minute;
 
-  String dayName(bool isEn) {
+  String dayName(VoiceLanguage lang) {
     return switch (day) {
-      1 => isEn ? 'Monday' : 'Senin',
-      2 => isEn ? 'Tuesday' : 'Selasa',
-      3 => isEn ? 'Wednesday' : 'Rabu',
-      4 => isEn ? 'Thursday' : 'Kamis',
-      5 => isEn ? 'Friday' : 'Jumat',
-      6 => isEn ? 'Saturday' : 'Sabtu',
-      7 => isEn ? 'Sunday' : 'Minggu',
+      1 => switch (lang) {
+          VoiceLanguage.english => 'Monday',
+          VoiceLanguage.indonesian => 'Senin',
+          VoiceLanguage.spanish => 'Lunes',
+          VoiceLanguage.japanese => '月曜日',
+          VoiceLanguage.french => 'Lundi',
+        },
+      2 => switch (lang) {
+          VoiceLanguage.english => 'Tuesday',
+          VoiceLanguage.indonesian => 'Selasa',
+          VoiceLanguage.spanish => 'Martes',
+          VoiceLanguage.japanese => '火曜日',
+          VoiceLanguage.french => 'Mardi',
+        },
+      3 => switch (lang) {
+          VoiceLanguage.english => 'Wednesday',
+          VoiceLanguage.indonesian => 'Rabu',
+          VoiceLanguage.spanish => 'Miércoles',
+          VoiceLanguage.japanese => '水曜日',
+          VoiceLanguage.french => 'Mercredi',
+        },
+      4 => switch (lang) {
+          VoiceLanguage.english => 'Thursday',
+          VoiceLanguage.indonesian => 'Kamis',
+          VoiceLanguage.spanish => 'Jueves',
+          VoiceLanguage.japanese => '木曜日',
+          VoiceLanguage.french => 'Jeudi',
+        },
+      5 => switch (lang) {
+          VoiceLanguage.english => 'Friday',
+          VoiceLanguage.indonesian => 'Jumat',
+          VoiceLanguage.spanish => 'Viernes',
+          VoiceLanguage.japanese => '金曜日',
+          VoiceLanguage.french => 'Vendredi',
+        },
+      6 => switch (lang) {
+          VoiceLanguage.english => 'Saturday',
+          VoiceLanguage.indonesian => 'Sabtu',
+          VoiceLanguage.spanish => 'Sábado',
+          VoiceLanguage.japanese => '土曜日',
+          VoiceLanguage.french => 'Samedi',
+        },
+      7 => switch (lang) {
+          VoiceLanguage.english => 'Sunday',
+          VoiceLanguage.indonesian => 'Minggu',
+          VoiceLanguage.spanish => 'Domingo',
+          VoiceLanguage.japanese => '日曜日',
+          VoiceLanguage.french => 'Dimanche',
+        },
       _ => '',
     };
   }
 
-  String shortDayName(bool isEn) {
+  String shortDayName(VoiceLanguage lang) {
     return switch (day) {
-      1 => isEn ? 'Mon' : 'Sen',
-      2 => isEn ? 'Tue' : 'Sel',
-      3 => isEn ? 'Wed' : 'Rab',
-      4 => isEn ? 'Thu' : 'Kam',
-      5 => isEn ? 'Fri' : 'Jum',
-      6 => isEn ? 'Sat' : 'Sab',
-      7 => isEn ? 'Sun' : 'Min',
+      1 => switch (lang) {
+          VoiceLanguage.english => 'Mon',
+          VoiceLanguage.indonesian => 'Sen',
+          VoiceLanguage.spanish => 'Lun',
+          VoiceLanguage.japanese => '月',
+          VoiceLanguage.french => 'Lun',
+        },
+      2 => switch (lang) {
+          VoiceLanguage.english => 'Tue',
+          VoiceLanguage.indonesian => 'Sel',
+          VoiceLanguage.spanish => 'Mar',
+          VoiceLanguage.japanese => '火',
+          VoiceLanguage.french => 'Mar',
+        },
+      3 => switch (lang) {
+          VoiceLanguage.english => 'Wed',
+          VoiceLanguage.indonesian => 'Rab',
+          VoiceLanguage.spanish => 'Mié',
+          VoiceLanguage.japanese => '水',
+          VoiceLanguage.french => 'Mer',
+        },
+      4 => switch (lang) {
+          VoiceLanguage.english => 'Thu',
+          VoiceLanguage.indonesian => 'Kam',
+          VoiceLanguage.spanish => 'Jue',
+          VoiceLanguage.japanese => '木',
+          VoiceLanguage.french => 'Jeu',
+        },
+      5 => switch (lang) {
+          VoiceLanguage.english => 'Fri',
+          VoiceLanguage.indonesian => 'Jum',
+          VoiceLanguage.spanish => 'Vie',
+          VoiceLanguage.japanese => '金',
+          VoiceLanguage.french => 'Ven',
+        },
+      6 => switch (lang) {
+          VoiceLanguage.english => 'Sat',
+          VoiceLanguage.indonesian => 'Sab',
+          VoiceLanguage.spanish => 'Sáb',
+          VoiceLanguage.japanese => '土',
+          VoiceLanguage.french => 'Sam',
+        },
+      7 => switch (lang) {
+          VoiceLanguage.english => 'Sun',
+          VoiceLanguage.indonesian => 'Min',
+          VoiceLanguage.spanish => 'Dom',
+          VoiceLanguage.japanese => '日',
+          VoiceLanguage.french => 'Dim',
+        },
       _ => '',
     };
   }

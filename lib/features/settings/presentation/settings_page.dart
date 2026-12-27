@@ -49,23 +49,31 @@ class _SettingsForm extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final drillMode = ref.watch(drillModeProvider);
     final presetNotifier = ref.read(presetStateProvider.notifier);
-    final isEn = settings.voiceLanguage == VoiceLanguage.english;
+    final lang = settings.voiceLanguage;
+    final isEn = lang == VoiceLanguage.english;
 
     final reminderTimeText =
         '${settings.reminderHour.toString().padLeft(2, '0')}:${settings.reminderMinute.toString().padLeft(2, '0')}';
     final reminderValueText = settings.reminderEnabled
-        ? (isEn ? 'On ($reminderTimeText)' : 'Aktif ($reminderTimeText)')
-        : (isEn ? 'Off' : 'Mati');
+        ? tr(lang, en: 'On ($reminderTimeText)', id: 'Aktif ($reminderTimeText)', es: 'Activado ($reminderTimeText)', ja: 'オン ($reminderTimeText)', fr: 'Activé ($reminderTimeText)')
+        : tr(lang, en: 'Off', id: 'Mati', es: 'Desactivado', ja: 'オフ', fr: 'Désactivé');
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       children: [
-        Text(isEn ? 'Settings' : 'Pengaturan',
-            style: Theme.of(context).textTheme.headlineMedium),
         Text(
-          isEn
-              ? 'Adjust drill, rhythm, and voice coach settings.'
-              : 'Sesuaikan drill, ritme, dan pelatih suara kamu.',
+          tr(lang, en: 'Settings', id: 'Pengaturan', es: 'Ajustes', ja: '設定', fr: 'Réglages'),
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        Text(
+          tr(
+            lang,
+            en: 'Adjust drill, rhythm, and voice coach settings.',
+            id: 'Sesuaikan drill, ritme, dan pelatih suara kamu.',
+            es: 'Ajusta la configuración de entrenamiento, ritmo y entrenador.',
+            ja: 'ドリル、リズム、ボイスコーチの設定を調整します。',
+            fr: 'Ajustez les paramètres d\'entraînement, de rythme et de coach vocal.',
+          ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 16),
@@ -80,9 +88,9 @@ class _SettingsForm extends ConsumerWidget {
             children: [
               _AppSettingTile(
                 icon: Icons.notifications_active_outlined,
-                title: isEn ? 'Workout Reminder' : 'Pengingat Latihan',
+                title: tr(lang, en: 'Workout Reminder', id: 'Pengingat Latihan', es: 'Recordatorio', ja: 'リマインダー', fr: 'Rappel'),
                 valueText: reminderValueText,
-                onTap: () => _showReminderPicker(context, ref, settings, isEn),
+                onTap: () => _showReminderPicker(context, ref, settings, lang),
               ),
               Divider(
                 height: 1,
@@ -93,13 +101,13 @@ class _SettingsForm extends ConsumerWidget {
               ),
               _AppSettingTile(
                 icon: Icons.wb_sunny_outlined,
-                title: isEn ? 'Theme' : 'Tampilan',
+                title: tr(lang, en: 'Theme', id: 'Tampilan', es: 'Tema', ja: 'テーマ', fr: 'Thème'),
                 valueText: switch (themeMode) {
-                  ThemeMode.system => isEn ? 'System' : 'Sistem',
-                  ThemeMode.light => isEn ? 'Light' : 'Terang',
-                  ThemeMode.dark => isEn ? 'Dark' : 'Gelap',
+                  ThemeMode.system => tr(lang, en: 'System', id: 'Sistem', es: 'Sistema', ja: 'システム', fr: 'Système'),
+                  ThemeMode.light => tr(lang, en: 'Light', id: 'Terang', es: 'Claro', ja: 'ライト', fr: 'Clair'),
+                  ThemeMode.dark => tr(lang, en: 'Dark', id: 'Gelap', es: 'Oscuro', ja: 'ダーク', fr: 'Sombre'),
                 },
-                onTap: () => _showThemePicker(context, ref, themeMode, isEn),
+                onTap: () => _showThemePicker(context, ref, themeMode, lang),
               ),
               Divider(
                 height: 1,
@@ -110,9 +118,9 @@ class _SettingsForm extends ConsumerWidget {
               ),
               _AppSettingTile(
                 icon: Icons.translate_rounded,
-                title: isEn ? 'Language' : 'Bahasa',
-                valueText: isEn ? 'English' : 'Bahasa Indonesia',
-                onTap: () => _showLanguagePicker(context, ref, settings.voiceLanguage, isEn),
+                title: tr(lang, en: 'Language', id: 'Bahasa', es: 'Idioma', ja: '言語', fr: 'Langue'),
+                valueText: settings.voiceLanguage.displayName,
+                onTap: () => _showLanguagePicker(context, ref, settings.voiceLanguage, lang),
               ),
               Divider(
                 height: 1,
@@ -123,8 +131,8 @@ class _SettingsForm extends ConsumerWidget {
               ),
               _AppSettingTile(
                 icon: Icons.info_outline_rounded,
-                title: isEn ? 'About' : 'Tentang',
-                valueText: 'v1.0.0',
+                title: tr(lang, en: 'About', id: 'Tentang', es: 'Acerca de', ja: 'アプリについて', fr: 'À propos'),
+                valueText: 'v1.2.0',
                 showChevron: false,
               ),
             ],
@@ -145,16 +153,16 @@ class _SettingsForm extends ConsumerWidget {
           _SavedPresetsCard(
             presetState: presetState,
             onSelectPreset: (id) => _handleSelectPreset(context, ref, presetState, id),
-            onSeeAll: () => _showSeeAllSheet(context, ref, presetState, isEn),
-            isEn: isEn,
+            onSeeAll: () => _showSeeAllSheet(context, ref, presetState, lang),
+            lang: lang,
           ),
           const SizedBox(height: 16),
           _TimeAndRhythmCard(
             drillMode: drillMode,
             presetState: presetState,
             presetNotifier: presetNotifier,
-            isEn: isEn,
-            onShowProPaywall: () => _showProPaywall(context, ref, isEn),
+            lang: lang,
+            onShowProPaywall: () => _showProPaywall(context, ref, lang),
           ),
           const SizedBox(height: 10),
         ],
@@ -171,15 +179,15 @@ class _SettingsForm extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _SectionCard(
-                    title: isEn ? 'Timer Settings' : 'Pengaturan Timer',
+                    title: tr(lang, en: 'Timer Settings', id: 'Pengaturan Timer', es: 'Ajustes de Temporizador', ja: 'タイマー設定', fr: 'Paramètres Minuteur'),
                     children: [
                       _ValueTile(
-                        label: isEn ? 'Rounds' : 'Jumlah ronde',
+                        label: tr(lang, en: 'Rounds', id: 'Jumlah ronde', es: 'Rondas', ja: 'ラウンド', fr: 'Rounds'),
                         valueText: '${settings.timerRounds}',
                         onTap: () {
                           _showSingleValuePickerSheet<int>(
                             context: context,
-                            title: isEn ? 'Rounds' : 'Jumlah ronde',
+                            title: tr(lang, en: 'Rounds', id: 'Jumlah ronde', es: 'Rondas', ja: 'ラウンド', fr: 'Rounds'),
                             initialValue: settings.timerRounds,
                             options: roundsOptions,
                             formatVal: (val) => '$val',
@@ -193,12 +201,12 @@ class _SettingsForm extends ConsumerWidget {
                       ),
                       Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
                       _ValueTile(
-                        label: isEn ? 'Round duration' : 'Durasi ronde',
+                        label: tr(lang, en: 'Round duration', id: 'Durasi ronde', es: 'Duración de ronda', ja: 'ラウンド時間', fr: 'Durée du round'),
                         valueText: '${settings.timerRoundSeconds} sec',
                         onTap: () {
                           _showDoubleDurationPickerSheet(
                             context: context,
-                            title: isEn ? 'Round duration' : 'Durasi ronde',
+                            title: tr(lang, en: 'Round duration', id: 'Durasi ronde', es: 'Duración de ronda', ja: 'ラウンド時間', fr: 'Durée du round'),
                             initialSeconds: settings.timerRoundSeconds,
                             minSeconds: 30,
                             maxSeconds: 600,
@@ -212,12 +220,12 @@ class _SettingsForm extends ConsumerWidget {
                       ),
                       Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
                       _ValueTile(
-                        label: isEn ? 'Rest duration' : 'Istirahat',
+                        label: tr(lang, en: 'Rest duration', id: 'Istirahat', es: 'Duración de descanso', ja: '休憩時間', fr: 'Durée de repos'),
                         valueText: '${settings.timerRestSeconds} sec',
                         onTap: () {
                           _showDoubleDurationPickerSheet(
                             context: context,
-                            title: isEn ? 'Rest duration' : 'Istirahat',
+                            title: tr(lang, en: 'Rest duration', id: 'Istirahat', es: 'Duración de descanso', ja: '休憩時間', fr: 'Durée de repos'),
                             initialSeconds: settings.timerRestSeconds,
                             minSeconds: 0,
                             maxSeconds: 180,
@@ -231,12 +239,12 @@ class _SettingsForm extends ConsumerWidget {
                       ),
                       Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
                       _ValueTile(
-                        label: isEn ? 'Preparation time' : 'Waktu persiapan',
+                        label: tr(lang, en: 'Preparation time', id: 'Waktu persiapan', es: 'Tiempo de preparación', ja: '準備時間', fr: 'Temps de préparation'),
                         valueText: '${settings.timerPrepSeconds} sec',
                         onTap: () {
                           _showSingleValuePickerSheet<int>(
                             context: context,
-                            title: isEn ? 'Preparation time' : 'Waktu persiapan',
+                            title: tr(lang, en: 'Preparation time', id: 'Waktu persiapan', es: 'Tiempo de preparación', ja: '準備時間', fr: 'Temps de préparation'),
                             initialValue: settings.timerPrepSeconds,
                             options: prepOptions,
                             formatVal: (val) => '$val sec',
@@ -261,10 +269,10 @@ class _SettingsForm extends ConsumerWidget {
         if (drillMode == DrillMode.combo) ...[
           const SizedBox(height: 10),
           _SectionCard(
-            title: isEn ? 'Voice & Stance' : 'Suara & Kuda-kuda',
+            title: tr(lang, en: 'Voice & Stance', id: 'Suara & Kuda-kuda', es: 'Voz y Postura', ja: '音声とスタンス', fr: 'Voix et Posture'),
             children: [
               _ValueTile(
-                label: isEn ? 'Speech rate' : 'Kecepatan suara',
+                label: tr(lang, en: 'Speech rate', id: 'Kecepatan suara', es: 'Velocidad de voz', ja: '音声速度', fr: 'Vitesse vocale'),
                 valueText: '${settings.speechRate.toStringAsFixed(1)}x',
                 onTap: () {
                   final speechRateOptions = List.generate(
@@ -274,7 +282,7 @@ class _SettingsForm extends ConsumerWidget {
 
                   _showSingleValuePickerSheet<double>(
                     context: context,
-                    title: isEn ? 'Speech rate' : 'Kecepatan suara',
+                    title: tr(lang, en: 'Speech rate', id: 'Kecepatan suara', es: 'Velocidad de voz', ja: '音声速度', fr: 'Vitesse vocale'),
                     initialValue: _round1(settings.speechRate),
                     options: speechRateOptions,
                     formatVal: (val) => '${val.toStringAsFixed(1)}x',
@@ -292,7 +300,7 @@ class _SettingsForm extends ConsumerWidget {
                 color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
               ),
               const SizedBox(height: 12),
-              _SectionLabel(isEn ? 'Stance' : 'Kuda-kuda'),
+              _SectionLabel(tr(lang, en: 'Stance', id: 'Kuda-kuda', es: 'Postura', ja: 'スタンス', fr: 'Posture')),
               const SizedBox(height: 8),
               PillOptionSelector<Stance>(
                 options: Stance.values,
@@ -325,10 +333,11 @@ class _SettingsForm extends ConsumerWidget {
 
     final isProUser = ref.read(isProUserProvider);
     final targetPreset = state.presets.firstWhere((p) => p.id == targetId, orElse: () => state.customPreset);
-    final isEn = state.activeSettings.voiceLanguage == VoiceLanguage.english;
+    final lang = state.activeSettings.voiceLanguage;
+    final isEn = lang == VoiceLanguage.english;
 
     if (targetPreset.isPro && !isProUser) {
-      _showProPaywall(context, ref, isEn);
+      _showProPaywall(context, ref, lang);
       return;
     }
 
@@ -349,11 +358,12 @@ class _SettingsForm extends ConsumerWidget {
     await ref.read(presetStateProvider.notifier).selectPreset(targetId);
   }
 
-  void _showProPaywall(BuildContext context, WidgetRef ref, bool isEn) {
+  void _showProPaywall(BuildContext context, WidgetRef ref, VoiceLanguage lang) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = isDark ? const Color(0xFFFF4B4B) : const Color(0xFFD00000);
+    final isEn = lang == VoiceLanguage.english;
 
     showModalBottomSheet<void>(
       context: context,
@@ -576,8 +586,9 @@ class _SettingsForm extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     PresetState state,
-    bool isEn,
+    VoiceLanguage lang,
   ) {
+    final isEn = lang == VoiceLanguage.english;
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -779,7 +790,8 @@ class _SettingsForm extends ConsumerWidget {
   }
 
   void _showReminderPicker(
-      BuildContext context, WidgetRef ref, DrillSettings settings, bool isEn) {
+      BuildContext context, WidgetRef ref, DrillSettings settings, VoiceLanguage lang) {
+    final isEn = lang == VoiceLanguage.english;
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -1013,7 +1025,7 @@ class _SettingsForm extends ConsumerWidget {
           ),
           Expanded(
             child: Text(
-              dayConfig.dayName(isEn),
+              dayConfig.dayName(settings.voiceLanguage),
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: dayConfig.enabled ? scheme.onSurface : scheme.onSurfaceVariant.withValues(alpha: 0.5),
@@ -1086,7 +1098,7 @@ class _SettingsForm extends ConsumerWidget {
     );
   }
 
-  void _showThemePicker(BuildContext context, WidgetRef ref, ThemeMode current, bool isEn) {
+  void _showThemePicker(BuildContext context, WidgetRef ref, ThemeMode current, VoiceLanguage lang) {
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -1105,7 +1117,7 @@ class _SettingsForm extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   child: Text(
-                    isEn ? 'Select Theme' : 'Pilih Tampilan',
+                    tr(lang, en: 'Select Theme', id: 'Pilih Tampilan', es: 'Seleccionar Tema', ja: 'テーマを選択', fr: 'Choisir le Thème'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -1113,7 +1125,7 @@ class _SettingsForm extends ConsumerWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.brightness_auto_outlined),
-                  title: Text(isEn ? 'System' : 'Sistem'),
+                  title: Text(tr(lang, en: 'System', id: 'Sistem', es: 'Sistema', ja: 'システム', fr: 'Système')),
                   trailing: current == ThemeMode.system
                       ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
                       : null,
@@ -1124,7 +1136,7 @@ class _SettingsForm extends ConsumerWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.light_mode_outlined),
-                  title: Text(isEn ? 'Light' : 'Terang'),
+                  title: Text(tr(lang, en: 'Light', id: 'Terang', es: 'Claro', ja: 'ライト', fr: 'Clair')),
                   trailing: current == ThemeMode.light
                       ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
                       : null,
@@ -1135,7 +1147,7 @@ class _SettingsForm extends ConsumerWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.dark_mode_outlined),
-                  title: Text(isEn ? 'Dark' : 'Gelap'),
+                  title: Text(tr(lang, en: 'Dark', id: 'Gelap', es: 'Oscuro', ja: 'ダーク', fr: 'Sombre')),
                   trailing: current == ThemeMode.dark
                       ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
                       : null,
@@ -1152,7 +1164,8 @@ class _SettingsForm extends ConsumerWidget {
     );
   }
 
-  void _showLanguagePicker(BuildContext context, WidgetRef ref, VoiceLanguage current, bool isEn) {
+  void _showLanguagePicker(BuildContext context, WidgetRef ref, VoiceLanguage current, VoiceLanguage lang) {
+    final isEn = lang == VoiceLanguage.english;
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -1177,28 +1190,18 @@ class _SettingsForm extends ConsumerWidget {
                         ),
                   ),
                 ),
-                ListTile(
-                  leading: const Icon(Icons.language_rounded),
-                  title: const Text('English'),
-                  trailing: current == VoiceLanguage.english
-                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
-                      : null,
-                  onTap: () {
-                    notifier.change((s) => s.copyWith(voiceLanguage: VoiceLanguage.english));
-                    Navigator.pop(context);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.language_rounded),
-                  title: const Text('Bahasa Indonesia'),
-                  trailing: current == VoiceLanguage.indonesian
-                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
-                      : null,
-                  onTap: () {
-                    notifier.change((s) => s.copyWith(voiceLanguage: VoiceLanguage.indonesian));
-                    Navigator.pop(context);
-                  },
-                ),
+                for (final lang in VoiceLanguage.values)
+                  ListTile(
+                    leading: const Icon(Icons.language_rounded),
+                    title: Text(lang.displayName),
+                    trailing: current == lang
+                        ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
+                        : null,
+                    onTap: () {
+                      notifier.change((s) => s.copyWith(voiceLanguage: lang));
+                      Navigator.pop(context);
+                    },
+                  ),
               ],
             ),
           ),
@@ -1214,13 +1217,13 @@ class _SavedPresetsCard extends ConsumerWidget {
     required this.presetState,
     required this.onSelectPreset,
     required this.onSeeAll,
-    required this.isEn,
+    required this.lang,
   });
 
   final PresetState presetState;
   final ValueChanged<String> onSelectPreset;
   final VoidCallback onSeeAll;
-  final bool isEn;
+  final VoiceLanguage lang;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1232,14 +1235,14 @@ class _SavedPresetsCard extends ConsumerWidget {
       titleWidget: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _SectionLabel(isEn ? 'Saved Presets' : 'Saved Presets'),
+          _SectionLabel(tr(lang, en: 'Saved Presets', id: 'Preset Tersimpan', es: 'Presets Guardados', ja: '保存されたプリセット', fr: 'Préréglages Enregistrés')),
           InkWell(
             onTap: onSeeAll,
             borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Text(
-                isEn ? 'See all' : 'See all',
+                tr(lang, en: 'See all', id: 'Lihat semua', es: 'Ver todo', ja: 'すべて見る', fr: 'Voir tout'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w600,
@@ -1260,13 +1263,13 @@ class _SavedPresetsCard extends ConsumerWidget {
                 _buildPresetChip(
                   context,
                   id: 'quick-setup',
-                  label: 'Quick Setup',
+                  label: tr(lang, en: 'Quick Setup', id: 'Quick Setup', es: 'Ajuste Rápido', ja: 'クイック設定', fr: 'Configuration Rapide'),
                 ),
                 const SizedBox(width: 8),
                 _buildPresetChip(
                   context,
                   id: 'custom',
-                  label: 'Custom',
+                  label: tr(lang, en: 'Custom', id: 'Custom', es: 'Personalizado', ja: 'カスタム', fr: 'Personnalisé'),
                 ),
                 const SizedBox(width: 8),
                 for (final p in userPresets) ...[
@@ -1281,7 +1284,7 @@ class _SavedPresetsCard extends ConsumerWidget {
                   _buildPresetChip(
                     context,
                     id: p.id,
-                    label: p.nameFor(presetState.activeSettings.voiceLanguage),
+                    label: p.nameFor(lang),
                     isPro: p.isPro,
                     isProUser: isProUser,
                   ),
@@ -1352,14 +1355,14 @@ class _TimeAndRhythmCard extends ConsumerWidget {
     required this.drillMode,
     required this.presetState,
     required this.presetNotifier,
-    required this.isEn,
+    required this.lang,
     required this.onShowProPaywall,
   });
 
   final DrillMode drillMode;
   final PresetState presetState;
   final PresetStateNotifier presetNotifier;
-  final bool isEn;
+  final VoiceLanguage lang;
   final VoidCallback onShowProPaywall;
 
   @override
@@ -1368,12 +1371,13 @@ class _TimeAndRhythmCard extends ConsumerWidget {
     final type = presetState.activeType;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isEn = lang == VoiceLanguage.english;
 
     // Subtitle deskripsi dinamis
     Widget subtitleWidget;
     if (type == PresetType.quickSetup) {
       subtitleWidget = Text(
-        isEn ? 'For this session only, can\'t be saved' : 'Khusus sesi ini, tidak dapat disimpan',
+        tr(lang, en: 'For this session only, can\'t be saved', id: 'Khusus sesi ini, tidak dapat disimpan', es: 'Solo para esta sesión, no se puede guardar', ja: 'このセッションのみ。保存できません', fr: 'Uniquement pour cette session, ne peut être enregistré'),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1384,9 +1388,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                isEn
-                    ? 'Changed from ${presetState.sourceBuiltInName}'
-                    : 'Diubah dari ${presetState.sourceBuiltInName}',
+                tr(lang, en: 'Changed from ${presetState.sourceBuiltInName}', id: 'Diubah dari ${presetState.sourceBuiltInName}', es: 'Cambiado de ${presetState.sourceBuiltInName}', ja: '${presetState.sourceBuiltInName} から変更', fr: 'Modifié depuis ${presetState.sourceBuiltInName}'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -1395,7 +1397,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
             InkWell(
               onTap: () => presetNotifier.restoreBuiltIn(),
               child: Text(
-                isEn ? 'Restore' : 'Pulihkan',
+                tr(lang, en: 'Restore', id: 'Pulihkan', es: 'Restaurar', ja: '復元', fr: 'Restaurer'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w700,
@@ -1407,9 +1409,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         );
       } else {
         subtitleWidget = Text(
-          isEn
-              ? 'Build your own and save it as a preset'
-              : 'Buat dan simpan sebagai preset buatan sendiri',
+          tr(lang, en: 'Build your own and save it as a preset', id: 'Buat dan simpan sebagai preset buatan sendiri', es: 'Crea el tuyo y guárdalo como preset', ja: '自分好みに設定してプリセット保存', fr: 'Créez le vôtre et enregistrez-le'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -1417,7 +1417,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
       }
     } else if (type == PresetType.builtIn) {
       subtitleWidget = Text(
-        isEn ? 'Built-in preset' : 'Preset bawaan',
+        tr(lang, en: 'Built-in preset', id: 'Preset bawaan', es: 'Preset integrado', ja: '内蔵プリセット', fr: 'Préréglage intégré'),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1426,7 +1426,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
       // User Preset
       if (presetState.isEdited) {
         subtitleWidget = Text(
-          isEn ? 'My preset · Edited, not saved yet' : 'Preset saya · Diubah, belum disimpan',
+          tr(lang, en: 'My preset · Edited, not saved yet', id: 'Preset saya · Diubah, belum disimpan', es: 'Mi preset · Editado, aún no guardado', ja: 'マイプリセット · 編集済み未保存', fr: 'Mon préréglage · Modifié, pas encore enregistré'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w600,
@@ -1434,7 +1434,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         );
       } else {
         subtitleWidget = Text(
-          isEn ? 'My preset' : 'Preset saya',
+          tr(lang, en: 'My preset', id: 'Preset saya', es: 'Mi preset', ja: 'マイプリセット', fr: 'Mon préréglage'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -1449,17 +1449,17 @@ class _TimeAndRhythmCard extends ConsumerWidget {
 
     return _SectionCard(
       title: drillMode == DrillMode.combo
-          ? (isEn ? 'Time & Rhythm' : 'Waktu & Ritme')
-          : (isEn ? 'Time Settings' : 'Pengaturan Timer'),
+          ? tr(lang, en: 'Time & Rhythm', id: 'Waktu & Ritme', es: 'Tiempo y Ritmo', ja: '時間とリズム', fr: 'Temps et Rythme')
+          : tr(lang, en: 'Time Settings', id: 'Pengaturan Timer', es: 'Ajustes de Temporizador', ja: 'タイマー設定', fr: 'Paramètres Minuteur'),
       subtitleWidget: subtitleWidget,
       children: [
         _ValueTile(
-          label: isEn ? 'Rounds' : 'Jumlah ronde',
+          label: tr(lang, en: 'Rounds', id: 'Jumlah ronde', es: 'Rondas', ja: 'ラウンド', fr: 'Rounds'),
           valueText: '${s.rounds}',
           onTap: () {
             _showSingleValuePickerSheet<int>(
               context: context,
-              title: isEn ? 'Rounds' : 'Jumlah ronde',
+              title: tr(lang, en: 'Rounds', id: 'Jumlah ronde', es: 'Rondas', ja: 'ラウンド', fr: 'Rounds'),
               initialValue: s.rounds,
               options: roundsOptions,
               formatVal: (val) => '$val',
@@ -1471,12 +1471,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         ),
         Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
         _ValueTile(
-          label: isEn ? 'Round duration' : 'Durasi ronde',
+          label: tr(lang, en: 'Round duration', id: 'Durasi ronde', es: 'Duración de ronda', ja: 'ラウンド時間', fr: 'Durée du round'),
           valueText: '${s.roundSeconds} sec',
           onTap: () {
             _showDoubleDurationPickerSheet(
               context: context,
-              title: isEn ? 'Round duration' : 'Durasi ronde',
+              title: tr(lang, en: 'Round duration', id: 'Durasi ronde', es: 'Duración de ronda', ja: 'ラウンド時間', fr: 'Durée du round'),
               initialSeconds: s.roundSeconds,
               minSeconds: 30,
               maxSeconds: 600,
@@ -1488,12 +1488,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         ),
         Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
         _ValueTile(
-          label: isEn ? 'Rest duration' : 'Durasi istirahat',
+          label: tr(lang, en: 'Rest duration', id: 'Durasi istirahat', es: 'Duración de descanso', ja: '休憩時間', fr: 'Durée de repos'),
           valueText: '${s.restSeconds} sec',
           onTap: () {
             _showDoubleDurationPickerSheet(
               context: context,
-              title: isEn ? 'Rest duration' : 'Durasi istirahat',
+              title: tr(lang, en: 'Rest duration', id: 'Durasi istirahat', es: 'Duración de descanso', ja: '休憩時間', fr: 'Durée de repos'),
               initialSeconds: s.restSeconds,
               minSeconds: 0,
               maxSeconds: 180,
@@ -1505,12 +1505,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         ),
         Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
         _ValueTile(
-          label: isEn ? 'Preparation time' : 'Waktu persiapan',
+          label: tr(lang, en: 'Preparation time', id: 'Waktu persiapan', es: 'Tiempo de preparación', ja: '準備時間', fr: 'Temps de préparation'),
           valueText: '${s.prepSeconds} sec',
           onTap: () {
             _showSingleValuePickerSheet<int>(
               context: context,
-              title: isEn ? 'Preparation time' : 'Waktu persiapan',
+              title: tr(lang, en: 'Preparation time', id: 'Waktu persiapan', es: 'Tiempo de preparación', ja: '準備時間', fr: 'Temps de préparation'),
               initialValue: s.prepSeconds,
               options: prepOptions,
               formatVal: (val) => '$val sec',
@@ -1523,12 +1523,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         if (drillMode == DrillMode.combo) ...[
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
           _ValueTile(
-            label: isEn ? 'Pause between combos' : 'Jeda antar combo',
+            label: tr(lang, en: 'Pause between combos', id: 'Jeda antar combo', es: 'Pausa entre combos', ja: 'コンボ間のポーズ', fr: 'Pause entre combos'),
             valueText: '${s.comboPauseSeconds.toStringAsFixed(1)} sec',
             onTap: () {
               _showSingleValuePickerSheet<double>(
                 context: context,
-                title: isEn ? 'Pause between combos' : 'Jeda antar combo',
+                title: tr(lang, en: 'Pause between combos', id: 'Jeda antar combo', es: 'Pausa entre combos', ja: 'コンボ間のポーズ', fr: 'Pause entre combos'),
                 initialValue: _round1(s.comboPauseSeconds),
                 options: comboPauseOptions,
                 formatVal: (val) => '${val.toStringAsFixed(1)} sec',
@@ -1540,12 +1540,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
           ),
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
           _ValueTile(
-            label: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
+            label: tr(lang, en: 'Pause between punches', id: 'Jeda antar pukulan', es: 'Pausa entre golpes', ja: 'パンチ間のポーズ', fr: 'Pause entre coups'),
             valueText: '${s.punchGapSeconds.toStringAsFixed(1)} sec',
             onTap: () {
               _showSingleValuePickerSheet<double>(
                 context: context,
-                title: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
+                title: tr(lang, en: 'Pause between punches', id: 'Jeda antar pukulan', es: 'Pausa entre golpes', ja: 'パンチ間のポーズ', fr: 'Pause entre coups'),
                 initialValue: _round1(s.punchGapSeconds),
                 options: punchGapOptions,
                 formatVal: (val) => '${val.toStringAsFixed(1)} sec',
@@ -1568,11 +1568,16 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(isEn ? 'Shuffle combos' : 'Acak combo'),
+                      Text(tr(lang, en: 'Shuffle combos', id: 'Acak combo', es: 'Mezclar combos', ja: 'コンボをシャッフル', fr: 'Mélanger les combos')),
                       Text(
-                        isEn
-                            ? 'Randomize combo sequence each round for reflexes.'
-                            : 'Acak urutan combo tiap ronde untuk melatih refleks.',
+                        tr(
+                          lang,
+                          en: 'Randomize combo sequence each round for reflexes.',
+                          id: 'Acak urutan combo tiap ronde untuk melatih refleks.',
+                          es: 'Aleatoriza la secuencia de combos cada ronda para reflejos.',
+                          ja: '反射神経のために各ラウンドでコンボシーケンスをランダム化。',
+                          fr: 'Randomisez la séquence de combos à chaque round pour les réflexes.',
+                        ),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -1590,7 +1595,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         const SizedBox(height: 16),
 
         // Dynamic Action Buttons
-        _buildActionButtons(context, ref),
+        _buildActionButtons(context, ref, lang),
       ],
     );
   }
@@ -1600,6 +1605,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
   Future<void> _handleCreateUserPreset(
     BuildContext context,
     WidgetRef ref,
+    VoiceLanguage lang,
     Future<void> Function(String name) action,
   ) async {
     final userPresetsCount = presetState.presets.where((p) => !p.builtIn).length;
@@ -1610,13 +1616,13 @@ class _TimeAndRhythmCard extends ConsumerWidget {
       return;
     }
 
-    final name = await _promptName(context, isEn: isEn);
+    final name = await _promptName(context, lang: lang);
     if (name != null) {
       await action(name);
     }
   }
 
-  Widget _buildActionButtons(BuildContext context, WidgetRef ref) {
+  Widget _buildActionButtons(BuildContext context, WidgetRef ref, VoiceLanguage lang) {
     final type = presetState.activeType;
     final isEdited = presetState.isEdited;
 
@@ -1625,7 +1631,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         onPressed: () => presetNotifier.resetQuickSetup(),
         style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
         icon: const Icon(Icons.refresh, size: 18),
-        label: Text(isEn ? 'Reset' : 'Reset'),
+        label: Text(tr(lang, en: 'Reset', id: 'Reset', es: 'Restablecer', ja: 'リセット', fr: 'Réinitialiser')),
       );
     } else if (type == PresetType.custom) {
       return Row(
@@ -1635,7 +1641,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
               onPressed: () => presetNotifier.resetCustom(),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
               icon: const Icon(Icons.refresh, size: 18),
-              label: Text(isEn ? 'Reset' : 'Reset'),
+              label: Text(tr(lang, en: 'Reset', id: 'Reset', es: 'Restablecer', ja: 'リセット', fr: 'Réinitialiser')),
             ),
           ),
           const SizedBox(width: 8),
@@ -1644,10 +1650,11 @@ class _TimeAndRhythmCard extends ConsumerWidget {
               onPressed: () => _handleCreateUserPreset(
                 context,
                 ref,
+                lang,
                 (name) => presetNotifier.saveAsPreset(name),
               ),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              label: Text(isEn ? 'Save as preset' : 'Simpan sebagai preset'),
+              label: Text(tr(lang, en: 'Save as preset', id: 'Simpan sebagai preset', es: 'Guardar como preset', ja: 'プリセットとして保存', fr: 'Enregistrer sous forme de préréglage')),
             ),
           ),
         ],
@@ -1657,11 +1664,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         onPressed: () => _handleCreateUserPreset(
           context,
           ref,
+          lang,
           (name) => presetNotifier.duplicatePreset(name),
         ),
         style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
         icon: const Icon(Icons.copy_rounded, size: 18),
-        label: Text(isEn ? 'Duplicate preset' : 'Duplikat preset'),
+        label: Text(tr(lang, en: 'Duplicate preset', id: 'Duplikat preset', es: 'Duplicar preset', ja: 'プリセットを複製', fr: 'Dupliquer le préréglage')),
       );
     } else {
       // User Preset
@@ -1670,11 +1678,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
           onPressed: () => _handleCreateUserPreset(
             context,
             ref,
+            lang,
             (name) => presetNotifier.duplicatePreset(name),
           ),
           style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
           icon: const Icon(Icons.copy_rounded, size: 18),
-          label: Text(isEn ? 'Duplicate preset' : 'Duplikat preset'),
+          label: Text(tr(lang, en: 'Duplicate preset', id: 'Duplikat preset', es: 'Duplicar preset', ja: 'プリセットを複製', fr: 'Dupliquer le préréglage')),
         );
       } else {
         return Row(
@@ -1686,7 +1695,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                 },
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 icon: const Icon(Icons.check, size: 18),
-                label: Text(isEn ? 'Update preset' : 'Perbarui preset'),
+                label: Text(tr(lang, en: 'Update preset', id: 'Perbarui preset', es: 'Actualizar preset', ja: 'プリセットを更新', fr: 'Mettre à jour le préréglage')),
               ),
             ),
             const SizedBox(width: 8),
@@ -1695,10 +1704,11 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                 onPressed: () => _handleCreateUserPreset(
                   context,
                   ref,
+                  lang,
                   (name) => presetNotifier.saveAsPreset(name),
                 ),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                label: Text(isEn ? 'Save as new' : 'Simpan sebagai baru'),
+                label: Text(tr(lang, en: 'Save as new', id: 'Simpan sebagai baru', es: 'Guardar como nuevo', ja: '新規保存', fr: 'Enregistrer sous un nouveau préréglage')),
               ),
             ),
           ],
@@ -1707,10 +1717,10 @@ class _TimeAndRhythmCard extends ConsumerWidget {
     }
   }
 
-  Future<String?> _promptName(BuildContext context, {required bool isEn}) async {
+  Future<String?> _promptName(BuildContext context, {required VoiceLanguage lang}) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => _PresetNameInputDialog(language: presetState.activeSettings.voiceLanguage),
+      builder: (_) => _PresetNameInputDialog(language: lang),
     );
     return name;
   }

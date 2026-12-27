@@ -130,14 +130,49 @@ class Preset {
 
   String nameFor(VoiceLanguage lang) {
     if (!builtIn) return name;
-    final isEn = lang == VoiceLanguage.english;
     return switch (id) {
-      'builtin-amateur' => isEn ? 'Amateur Fundamentals' : 'Dasar Amatir (3 Ronde)',
-      'builtin-pro-sparring' => isEn ? 'Pro Sparring Standard' : 'Sparring Pro (6 Ronde)',
-      'builtin-heavy-bag' => isEn ? 'Heavy Bag Burnout' : 'Daya Tahan Sandsack (5 Ronde)',
-      'builtin-speed-reflex' => isEn ? 'Speed & Reflex Drill' : 'Refleks & Kecepatan (4 Ronde)',
-      'builtin-defense-counter' => isEn ? 'Defense & Counter Drill' : 'Pertahanan & Counter (6 Ronde)',
-      'builtin-championship' => isEn ? 'Championship Distance' : 'Sabuk Juara (12 Ronde)',
+      'builtin-amateur' => switch (lang) {
+          VoiceLanguage.english => 'Amateur Fundamentals',
+          VoiceLanguage.indonesian => 'Dasar Amatir (3 Ronde)',
+          VoiceLanguage.spanish => 'Fundamentos Amateur (3 Rondas)',
+          VoiceLanguage.japanese => 'アマチュア基礎 (3ラウンド)',
+          VoiceLanguage.french => 'Fondamentaux Amateur (3 Rounds)',
+        },
+      'builtin-pro-sparring' => switch (lang) {
+          VoiceLanguage.english => 'Pro Sparring Standard',
+          VoiceLanguage.indonesian => 'Sparring Pro (6 Ronde)',
+          VoiceLanguage.spanish => 'Sparring Profesional (6 Rondas)',
+          VoiceLanguage.japanese => 'プロスパーリング (6ラウンド)',
+          VoiceLanguage.french => 'Sparring Pro Standard (6 Rounds)',
+        },
+      'builtin-heavy-bag' => switch (lang) {
+          VoiceLanguage.english => 'Heavy Bag Burnout',
+          VoiceLanguage.indonesian => 'Daya Tahan Sandsack (5 Ronde)',
+          VoiceLanguage.spanish => 'Resistencia en Saco (5 Rondas)',
+          VoiceLanguage.japanese => 'サンドバッグ耐久 (5ラウンド)',
+          VoiceLanguage.french => 'Endurance Sac Lourd (5 Rounds)',
+        },
+      'builtin-speed-reflex' => switch (lang) {
+          VoiceLanguage.english => 'Speed & Reflex Drill',
+          VoiceLanguage.indonesian => 'Refleks & Kecepatan (4 Ronde)',
+          VoiceLanguage.spanish => 'Velocidad y Reflejos (4 Rondas)',
+          VoiceLanguage.japanese => 'スピード＆リフレックス (4ラウンド)',
+          VoiceLanguage.french => 'Vitesse et Réflexes (4 Rounds)',
+        },
+      'builtin-defense-counter' => switch (lang) {
+          VoiceLanguage.english => 'Defense & Counter Drill',
+          VoiceLanguage.indonesian => 'Pertahanan & Counter (6 Ronde)',
+          VoiceLanguage.spanish => 'Defensa y Contraataque (6 Rondas)',
+          VoiceLanguage.japanese => 'ディフェンス＆カウンター (6ラウンド)',
+          VoiceLanguage.french => 'Défense et Riposte (6 Rounds)',
+        },
+      'builtin-championship' => switch (lang) {
+          VoiceLanguage.english => 'Championship Distance',
+          VoiceLanguage.indonesian => 'Sabuk Juara (12 Ronde)',
+          VoiceLanguage.spanish => 'Distancia de Campeonato (12 Rondas)',
+          VoiceLanguage.japanese => 'チャンピオンシップ (12ラウンド)',
+          VoiceLanguage.french => 'Distance Championnat (12 Rounds)',
+        },
       _ => name,
     };
   }

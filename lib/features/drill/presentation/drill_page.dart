@@ -84,7 +84,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
         : _selectedTab;
 
     final activeSettings = settings.forMode(currentTab == DrillTab.timer);
-    final isEn = settings.voiceLanguage == VoiceLanguage.english;
+    final lang = settings.voiceLanguage;
 
     final phaseSeconds = switch (drill.phase) {
       DrillPhase.prep => activeSettings.prepSeconds,
@@ -96,7 +96,6 @@ class _DrillPageState extends ConsumerState<DrillPage> {
         ? Duration(seconds: activeSettings.roundSeconds)
         : drill.remaining;
 
-    // Estimasi ringkasan sesi untuk layar selesai.
     final combos = ref.watch(comboListProvider).value ?? const <Combo>[];
     final activeCombos = combos.where((c) => c.enabled).toList();
     final avgPunches = activeCombos.isEmpty
@@ -125,7 +124,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
       } else {
         final activeP = presetState.activePreset;
         if (activeP != null) {
-          activeChipName = activeP.nameFor(isEn ? VoiceLanguage.english : VoiceLanguage.indonesian);
+          activeChipName = activeP.nameFor(lang);
         }
       }
     }
@@ -140,8 +139,10 @@ class _DrillPageState extends ConsumerState<DrillPage> {
             if (drill.phase != DrillPhase.finished) ...[
               Text(
                 currentTab == DrillTab.timer
-                    ? (drill.isActive ? _title(drill, isEn) : (isEn ? 'Timer Drill' : 'Latihan Timer'))
-                    : _title(drill, isEn),
+                    ? (drill.isActive
+                        ? _title(drill, lang)
+                        : tr(lang, en: 'Timer Drill', id: 'Latihan Timer', es: 'Temporizador', ja: 'タイマー ドリル', fr: 'Minuteur'))
+                    : _title(drill, lang),
                 style: TextStyle(
                   color: palette.ink,
                   fontSize: 30,
@@ -152,7 +153,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
               const SizedBox(height: 16),
             ],
 
-            // Switcher Tab Combo / Timer (saat idle atau selesai)
+            // Switcher Tab Combo / Timer
             if (!drill.isActive && drill.phase != DrillPhase.finished) ...[
               _TabSwitcher(
                 selected: currentTab,
@@ -164,7 +165,6 @@ class _DrillPageState extends ConsumerState<DrillPage> {
 
             // Content berdasarkan Tab
             if (currentTab == DrillTab.timer) ...[
-              // TAB TIMER (Mode Murni Timer tanpa Voice Combo)
               if (drill.isActive && !drill.paused)
                 _RoundProgress(
                   currentRound: drill.round,
@@ -179,13 +179,12 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                       durationText: totalDurationText,
                       punches: punchesEstimate,
                       streak: streak,
-                      isEn: isEn,
+                      lang: lang,
                       palette: palette,
                     ),
                   DrillPhase.idle => Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Angka Timer Besar saat idle
                         Text(
                           formatClock(remaining),
                           style: TextStyle(
@@ -198,7 +197,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          isEn ? 'per round' : 'per ronde',
+                          tr(lang, en: 'per round', id: 'per ronde', es: 'por ronda', ja: 'ラウンド毎', fr: 'par round'),
                           style: TextStyle(
                             color: palette.inkDim,
                             fontSize: 14,
@@ -207,9 +206,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          isEn
-                              ? 'Total time $totalDurationText'
-                              : 'Total waktu $totalDurationText',
+                          tr(lang, en: 'Total time $totalDurationText', id: 'Total waktu $totalDurationText', es: 'Tiempo total $totalDurationText', ja: '合計時間 $totalDurationText', fr: 'Temps total $totalDurationText'),
                           style: TextStyle(
                             color: palette.ink,
                             fontSize: 16,
@@ -224,72 +221,18 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         palette: palette,
                         timerText: formatClock(remaining),
                         roundText: drill.phase == DrillPhase.prep
-                            ? (isEn ? 'Get Ready' : 'Persiapan')
+                            ? tr(lang, en: 'Get Ready', id: 'Persiapan', es: 'Prepárate', ja: '準備', fr: 'Préparez-vous')
                             : drill.phase == DrillPhase.rest
-                                ? (isEn ? 'REST' : 'Istirahat')
-                                : (isEn ? 'Round ${drill.round}' : 'Ronde ${drill.round}'),
+                                ? tr(lang, en: 'REST', id: 'Istirahat', es: 'DESCANSO', ja: '休憩', fr: 'REPOS')
+                                : tr(lang, en: 'Round ${drill.round}', id: 'Ronde ${drill.round}', es: 'Ronda ${drill.round}', ja: 'ラウンド ${drill.round}', fr: 'Round ${drill.round}'),
                         isRest: drill.phase == DrillPhase.rest,
                       ),
                     ),
                 },
               ),
-              if (!drill.isActive && drill.phase == DrillPhase.idle) ...[
-                InkWell(
-                  onTap: () {
-                    ref.read(drillModeProvider.notifier).setMode(DrillMode.timer);
-                    context.go(AppRoutes.settings);
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    height: 56,
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: palette.outline.withValues(alpha: 0.3)),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              isEn ? 'Timer Settings' : 'Pengaturan Timer',
-                              style: TextStyle(
-                                color: palette.primary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            Icon(Icons.chevron_right_rounded, size: 16, color: palette.primary),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isEn
-                              ? '${activeSettings.rounds} rounds · no voice combo'
-                              : '${activeSettings.rounds} ronde · tanpa voice combo',
-                          style: TextStyle(
-                            color: palette.inkDim,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
               _TimerControls(
                 drill: drill,
-                isEn: isEn,
+                lang: lang,
                 palette: palette,
                 onStart: () => _startTimer(context, controller),
                 onPauseResume: drill.paused ? controller.resume : controller.pause,
@@ -297,7 +240,6 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                 onShowStats: () => context.push(AppRoutes.stats),
               ),
             ] else ...[
-              // TAB COMBO (Mode Combo dengan 2 Card Berdampingan)
               if (drill.isActive && !drill.paused)
                 _RoundProgress(
                   currentRound: drill.round,
@@ -312,7 +254,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                       durationText: totalDurationText,
                       punches: punchesEstimate,
                       streak: streak,
-                      isEn: isEn,
+                      lang: lang,
                       palette: palette,
                     ),
                   DrillPhase.idle => Column(
@@ -330,7 +272,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          isEn ? 'per round' : 'per ronde',
+                          tr(lang, en: 'per round', id: 'per ronde', es: 'por ronda', ja: 'ラウンド毎', fr: 'par round'),
                           style: TextStyle(
                             color: palette.inkDim,
                             fontSize: 14,
@@ -339,9 +281,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          isEn
-                              ? 'Total time $totalDurationText'
-                              : 'Total waktu $totalDurationText',
+                          tr(lang, en: 'Total time $totalDurationText', id: 'Total waktu $totalDurationText', es: 'Tiempo total $totalDurationText', ja: '合計時間 $totalDurationText', fr: 'Temps total $totalDurationText'),
                           style: TextStyle(
                             color: palette.ink,
                             fontSize: 16,
@@ -353,7 +293,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                   _ => Center(
                       child: _TimerRing(
                         progress: elapsedFraction,
-                        label: _ringLabel(drill, isEn),
+                        label: _ringLabel(drill, lang),
                         code: _ringCode(drill),
                         name: _ringName(drill, settings),
                         step: drill.activeIndex + 1,
@@ -391,7 +331,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    isEn ? 'Time & Rhythm' : 'Waktu & Ritme',
+                                    tr(lang, en: 'Time & Rhythm', id: 'Waktu & Ritme', es: 'Tiempo y Ritmo', ja: '時間とリズム', fr: 'Temps et Rythme'),
                                     style: TextStyle(
                                       color: palette.primary,
                                       fontSize: 13,
@@ -404,9 +344,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                isEn
-                                    ? '$activeChipName · ${activeSettings.rounds} rounds'
-                                    : '$activeChipName · ${activeSettings.rounds} ronde',
+                                tr(lang, en: '$activeChipName · ${activeSettings.rounds} rounds', id: '$activeChipName · ${activeSettings.rounds} ronde', es: '$activeChipName · ${activeSettings.rounds} rondas', ja: '$activeChipName · ${activeSettings.rounds} ラウンド', fr: '$activeChipName · ${activeSettings.rounds} rounds'),
                                 style: TextStyle(
                                   color: palette.inkDim,
                                   fontSize: 11,
@@ -441,7 +379,7 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    'Combos',
+                                    tr(lang, en: 'Combos', id: 'Combo', es: 'Combos', ja: 'コンボ', fr: 'Combos'),
                                     style: TextStyle(
                                       color: palette.primary,
                                       fontSize: 13,
@@ -455,8 +393,8 @@ class _DrillPageState extends ConsumerState<DrillPage> {
                               const SizedBox(height: 2),
                               Text(
                                 activeCombos.isEmpty
-                                    ? (isEn ? 'None active' : 'Belum aktif')
-                                    : (isEn ? '${activeCombos.length} active' : '${activeCombos.length} aktif'),
+                                    ? tr(lang, en: 'None active', id: 'Belum aktif', es: 'Ninguno activo', ja: 'アクティブなし', fr: 'Aucun actif')
+                                    : tr(lang, en: '${activeCombos.length} active', id: '${activeCombos.length} aktif', es: '${activeCombos.length} activos', ja: '${activeCombos.length} アクティブ', fr: '${activeCombos.length} actifs'),
                                 style: TextStyle(
                                   color: palette.inkDim,
                                   fontSize: 11,
@@ -476,9 +414,9 @@ class _DrillPageState extends ConsumerState<DrillPage> {
               ],
               _Controls(
                 drill: drill,
-                isEn: isEn,
+                lang: lang,
                 palette: palette,
-                onStart: () => _startCombo(context, controller, isEn),
+                onStart: () => _startCombo(context, controller, lang),
                 onPauseResume: drill.paused ? controller.resume : controller.pause,
                 onStop: controller.stop,
                 onShowStats: () => context.push(AppRoutes.stats),
@@ -490,13 +428,15 @@ class _DrillPageState extends ConsumerState<DrillPage> {
     );
   }
 
-  Future<void> _startCombo(BuildContext context, DrillController controller, bool isEn) async {
+  Future<void> _startCombo(BuildContext context, DrillController controller, VoiceLanguage lang) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await controller.start(isTimerMode: false);
     } on NoActiveCombosException {
       messenger.showSnackBar(SnackBar(
-        content: Text(isEn ? 'Enable at least one combo.' : 'Aktifkan minimal satu combo.'),
+        content: Text(
+          tr(lang, en: 'Enable at least one combo.', id: 'Aktifkan minimal satu combo.', es: 'Activa al menos un combo.', ja: '少なくとも1つのコンボを有効にしてください。', fr: 'Activez au moins un combo.'),
+        ),
       ));
     }
   }
@@ -505,32 +445,31 @@ class _DrillPageState extends ConsumerState<DrillPage> {
     await controller.start(isTimerMode: true);
   }
 
-  static String _title(DrillState s, bool isEn) {
-    final suffix = s.paused ? (isEn ? ' (paused)' : ' (dijeda)') : '';
+  static String _title(DrillState s, VoiceLanguage lang) {
+    final suffix = s.paused ? tr(lang, en: ' (paused)', id: ' (dijeda)', es: ' (pausado)', ja: ' (一時停止)', fr: ' (en pause)') : '';
     return switch (s.phase) {
-      DrillPhase.idle => isEn ? 'Ready for drill' : 'Siap latihan',
-      DrillPhase.prep => isEn ? 'Get Ready$suffix' : 'Persiapan$suffix',
-      DrillPhase.work => isEn
-          ? 'Round ${s.round} of ${s.totalRounds}$suffix'
-          : 'Ronde ${s.round} dari ${s.totalRounds}$suffix',
-      DrillPhase.rest => isEn
-          ? 'Rest, next round ${s.round + 1}$suffix'
-          : 'Istirahat, berikutnya ronde ${s.round + 1}$suffix',
-      DrillPhase.finished => isEn ? 'Finished' : 'Selesai',
+      DrillPhase.idle => tr(lang, en: 'Ready for drill', id: 'Siap latihan', es: 'Listo para entrenar', ja: 'ドリル準備完了', fr: 'Prêt pour l\'entraînement'),
+      DrillPhase.prep => tr(lang, en: 'Get Ready$suffix', id: 'Persiapan$suffix', es: 'Prepárate$suffix', ja: '準備してください$suffix', fr: 'Préparez-vous$suffix'),
+      DrillPhase.work => tr(lang, en: 'Round ${s.round} of ${s.totalRounds}$suffix', id: 'Ronde ${s.round} dari ${s.totalRounds}$suffix', es: 'Ronda ${s.round} de ${s.totalRounds}$suffix', ja: 'ラウンド ${s.round} / ${s.totalRounds}$suffix', fr: 'Round ${s.round} sur ${s.totalRounds}$suffix'),
+      DrillPhase.rest => tr(lang, en: 'Rest, next round ${s.round + 1}$suffix', id: 'Istirahat, berikutnya ronde ${s.round + 1}$suffix', es: 'Descanso, siguiente ronda ${s.round + 1}$suffix', ja: '休憩、次のラウンド ${s.round + 1}$suffix', fr: 'Repos, prochain round ${s.round + 1}$suffix'),
+      DrillPhase.finished => tr(lang, en: 'Finished', id: 'Selesai', es: 'Finalizado', ja: '完了', fr: 'Terminé'),
     };
   }
 
-  /// Label kecil di dalam lingkaran.
-  static String _ringLabel(DrillState s, bool isEn) {
-    if (s.paused) return isEn ? 'PAUSED' : 'DIJEDA';
-    if (s.phase == DrillPhase.prep) return isEn ? 'GET READY' : 'PERSIAPAN';
-    if (s.phase == DrillPhase.rest) return isEn ? 'NEXT COMBO' : 'COMBO BERIKUTNYA';
-    return isEn
-        ? 'PUNCH ${s.activeIndex + 1} OF ${s.combo?.punches.length ?? 0}'
-        : 'PUKULAN ${s.activeIndex + 1} DARI ${s.combo?.punches.length ?? 0}';
+  static String _ringLabel(DrillState s, VoiceLanguage lang) {
+    if (s.paused) return tr(lang, en: 'PAUSED', id: 'DIJEDA', es: 'EN PAUSA', ja: '一時停止', fr: 'EN PAUSE');
+    if (s.phase == DrillPhase.prep) return tr(lang, en: 'GET READY', id: 'PERSIAPAN', es: 'PREPÁRATE', ja: '準備', fr: 'PRÉPAREZ-VOUS');
+    if (s.phase == DrillPhase.rest) return tr(lang, en: 'NEXT COMBO', id: 'COMBO BERIKUTNYA', es: 'SIGUIENTE COMBO', ja: '次のコンボ', fr: 'PROCHAIN COMBO');
+    return tr(
+      lang,
+      en: 'PUNCH ${s.activeIndex + 1} OF ${s.combo?.punches.length ?? 0}',
+      id: 'PUKULAN ${s.activeIndex + 1} DARI ${s.combo?.punches.length ?? 0}',
+      es: 'GOLPE ${s.activeIndex + 1} DE ${s.combo?.punches.length ?? 0}',
+      ja: 'パンチ ${s.activeIndex + 1} / ${s.combo?.punches.length ?? 0}',
+      fr: 'COUP ${s.activeIndex + 1} SUR ${s.combo?.punches.length ?? 0}',
+    );
   }
 
-  /// Kode pukulan di dalam lingkaran.
   static String _ringCode(DrillState s) {
     if (s.phase == DrillPhase.prep) return formatClock(s.remaining);
     if (s.phase == DrillPhase.rest) return 'REST';
@@ -540,24 +479,22 @@ class _DrillPageState extends ConsumerState<DrillPage> {
     return combo.punches[index].code;
   }
 
-  /// Nama pukulan di dalam lingkaran.
   static String _ringName(DrillState s, DrillSettings settings) {
-    final isEn = settings.voiceLanguage == VoiceLanguage.english;
+    final lang = settings.voiceLanguage;
     if (s.phase == DrillPhase.prep) {
-      return isEn ? 'Get into position' : 'Siapkan posisi kuda-kuda';
+      return tr(lang, en: 'Get into position', id: 'Siapkan posisi kuda-kuda', es: 'Ponte en posición', ja: '構えてください', fr: 'Mettez-vous en position');
     }
     final combo = s.combo;
     if (combo == null) return '';
-    final cues = combo.punches.map((p) => VoiceCue.of(p, settings.stance).text).join(' · ');
+    final cues = combo.punches.map((p) => VoiceCue.of(p, settings.stance).textFor(lang)).join(' · ');
     if (s.phase == DrillPhase.rest) {
       return '${combo.label} · $cues';
     }
     final index = s.activeIndex.clamp(0, combo.punches.length - 1);
-    return VoiceCue.of(combo.punches[index], settings.stance).text;
+    return VoiceCue.of(combo.punches[index], settings.stance).textFor(lang);
   }
 }
 
-/// Tab Switcher Pill: Combo vs Timer
 class _TabSwitcher extends StatelessWidget {
   const _TabSwitcher({
     required this.selected,
@@ -646,14 +583,13 @@ String formatTotalTime(int totalSeconds) {
   return '$minutes:${seconds.toString().padLeft(2, '0')}';
 }
 
-/// Layar ringkasan ketika latihan selesai (mengikuti desain canvas).
 class _FinishedSummary extends StatelessWidget {
   const _FinishedSummary({
     required this.rounds,
     required this.durationText,
     required this.punches,
     required this.streak,
-    required this.isEn,
+    required this.lang,
     required this.palette,
   });
 
@@ -661,14 +597,14 @@ class _FinishedSummary extends StatelessWidget {
   final String durationText;
   final int punches;
   final int streak;
-  final bool isEn;
+  final VoiceLanguage lang;
   final _Palette palette;
 
   @override
   Widget build(BuildContext context) {
-    final labelDuration = isEn ? 'Duration' : 'Durasi';
-    final labelRounds = isEn ? 'Rounds' : 'Ronde';
-    final labelPunches = isEn ? 'Punches' : 'Pukulan';
+    final labelDuration = tr(lang, en: 'Duration', id: 'Durasi', es: 'Duración', ja: '時間', fr: 'Durée');
+    final labelRounds = tr(lang, en: 'Rounds', id: 'Ronde', es: 'Rondas', ja: 'ラウンド', fr: 'Rounds');
+    final labelPunches = tr(lang, en: 'Punches', id: 'Pukulan', es: 'Golpes', ja: 'パンチ数', fr: 'Coups');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -704,7 +640,7 @@ class _FinishedSummary extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          isEn ? 'Finished!' : 'Selesai!',
+          tr(lang, en: 'Finished!', id: 'Selesai!', es: '¡Finalizado!', ja: '完了！', fr: 'Terminé !'),
           textAlign: TextAlign.center,
           style: TextStyle(
             color: palette.ink,
@@ -714,9 +650,14 @@ class _FinishedSummary extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          isEn
-              ? 'You completed $rounds rounds of workout today.\nGreat job, keep the rhythm!'
-              : 'Kamu menyelesaikan $rounds ronde latihan hari ini.\nBagus, pertahankan ritmenya!',
+          tr(
+            lang,
+            en: 'You completed $rounds rounds of workout today.\nGreat job, keep the rhythm!',
+            id: 'Kamu menyelesaikan $rounds ronde latihan hari ini.\nBagus, pertahankan ritmenya!',
+            es: 'Completaste $rounds rondas de entrenamiento hoy.\n¡Buen trabajo, mantén el ritmo!',
+            ja: '本日は $rounds ラウンドのワークアウトを完了しました。\n素晴らしい！その調子で！',
+            fr: 'Vous avez terminé $rounds rounds d\'entraînement aujourd\'hui.\nBeau travail, gardez le rythme !',
+          ),
           textAlign: TextAlign.center,
           style: TextStyle(color: palette.inkDim, fontSize: 14, height: 1.4),
         ),
@@ -731,7 +672,7 @@ class _FinishedSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isEn ? 'Session Summary' : 'Ringkasan Sesi',
+                tr(lang, en: 'Session Summary', id: 'Ringkasan Sesi', es: 'Resumen de Sesión', ja: 'セッション概要', fr: 'Résumé de la Session'),
                 style: TextStyle(color: palette.ink, fontSize: 15, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
@@ -786,12 +727,22 @@ class _FinishedSummary extends StatelessWidget {
                     const SizedBox(width: 10),
                     Text(
                       streak > 0
-                          ? (isEn
-                              ? '$streak-day workout streak — keep it up!'
-                              : 'Streak latihan $streak hari — pertahankan!')
-                          : (isEn
-                              ? 'Complete a workout today to start a streak!'
-                              : 'Selesaikan latihan hari ini untuk mulai streak!'),
+                          ? tr(
+                              lang,
+                              en: '$streak-day workout streak — keep it up!',
+                              id: 'Streak latihan $streak hari — pertahankan!',
+                              es: '¡Racha de $streak días — sigue así!',
+                              ja: '$streak日連続ワークアウト達成！その調子！',
+                              fr: 'Série de $streak jours — continuez !',
+                            )
+                          : tr(
+                              lang,
+                              en: 'Complete a workout today to start a streak!',
+                              id: 'Selesaikan latihan hari ini untuk mulai streak!',
+                              es: '¡Completa un entrenamiento hoy para iniciar una racha!',
+                              ja: '本日ワークアウトを完了して連続記録をスタート！',
+                              fr: 'Terminez un entraînement aujourd\'hui pour démarrer une série !',
+                            ),
                       style: TextStyle(color: palette.ink, fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -805,7 +756,6 @@ class _FinishedSummary extends StatelessWidget {
   }
 }
 
-/// Indicator step ronde horizontal di bawah judul (1 segment per ronde, langsung terisi bila ronde dicapai).
 class _RoundProgress extends StatelessWidget {
   const _RoundProgress({
     required this.currentRound,
@@ -843,7 +793,6 @@ class _RoundProgress extends StatelessWidget {
   }
 }
 
-/// Lingkaran progress untuk mode Timer saat latihan berjalan (menampilkan teks ronde/istirahat di dalam lingkaran).
 class _TimerCircleOnly extends StatelessWidget {
   const _TimerCircleOnly({
     required this.progress,
@@ -920,8 +869,6 @@ class _TimerCircleOnly extends StatelessWidget {
   }
 }
 
-/// Lingkaran ring progress dengan instruksi pukulan di tengah,
-/// dan timer ronde di bawahnya.
 class _TimerRing extends StatelessWidget {
   const _TimerRing({
     required this.progress,
@@ -1080,11 +1027,10 @@ class _RingPainter extends CustomPainter {
       oldDelegate.progress != progress || oldDelegate.arc != arc || oldDelegate.track != track;
 }
 
-/// Tombol aksi berbentuk pill untuk Tab Combo.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.drill,
-    required this.isEn,
+    required this.lang,
     required this.palette,
     required this.onStart,
     required this.onPauseResume,
@@ -1093,7 +1039,7 @@ class _Controls extends StatelessWidget {
   });
 
   final DrillState drill;
-  final bool isEn;
+  final VoiceLanguage lang;
   final _Palette palette;
   final VoidCallback onStart;
   final VoidCallback onPauseResume;
@@ -1114,7 +1060,7 @@ class _Controls extends StatelessWidget {
             background: palette.primary,
             foreground: palette.onPrimary,
             icon: Icons.refresh,
-            label: isEn ? 'DRILL AGAIN' : 'LATIHAN LAGI',
+            label: tr(lang, en: 'DRILL AGAIN', id: 'LATIHAN LAGI', es: 'ENTRENAR OTRA VEZ', ja: '再ドリル', fr: 'RE-ENTRAÎNER'),
           ),
           const SizedBox(height: 10),
           _pill(
@@ -1123,7 +1069,7 @@ class _Controls extends StatelessWidget {
             background: palette.surface,
             foreground: palette.ink,
             icon: Icons.bar_chart,
-            label: isEn ? 'VIEW STATS' : 'LIHAT STATISTIK',
+            label: tr(lang, en: 'VIEW STATS', id: 'LIHAT STATISTIK', es: 'VER ESTADÍSTICAS', ja: '統計を見る', fr: 'VOIR STATS'),
           ),
         ],
       );
@@ -1135,7 +1081,7 @@ class _Controls extends StatelessWidget {
         background: palette.primary,
         foreground: palette.onPrimary,
         icon: Icons.play_arrow,
-        label: isEn ? 'START' : 'MULAI',
+        label: tr(lang, en: 'START', id: 'MULAI', es: 'INICIAR', ja: 'スタート', fr: 'DÉMARRER'),
       );
     }
     return Row(
@@ -1148,8 +1094,8 @@ class _Controls extends StatelessWidget {
             foreground: palette.ink,
             icon: drill.paused ? Icons.play_arrow : Icons.pause,
             label: drill.paused
-                ? (isEn ? 'RESUME' : 'LANJUT')
-                : (isEn ? 'PAUSE' : 'JEDA'),
+                ? tr(lang, en: 'RESUME', id: 'LANJUT', es: 'REANUDAR', ja: '再開', fr: 'REPRENDRE')
+                : tr(lang, en: 'PAUSE', id: 'JEDA', es: 'PAUSA', ja: '一時停止', fr: 'PAUSE'),
           ),
         ),
         const SizedBox(width: 12),
@@ -1160,7 +1106,7 @@ class _Controls extends StatelessWidget {
             background: palette.primary,
             foreground: palette.onPrimary,
             icon: Icons.stop,
-            label: isEn ? 'STOP' : 'BERHENTI',
+            label: tr(lang, en: 'STOP', id: 'BERHENTI', es: 'DETENER', ja: 'ストップ', fr: 'ARRÊTER'),
           ),
         ),
       ],
@@ -1190,11 +1136,10 @@ class _Controls extends StatelessWidget {
   }
 }
 
-/// Tombol aksi berbentuk pill untuk Tab Timer.
 class _TimerControls extends StatelessWidget {
   const _TimerControls({
     required this.drill,
-    required this.isEn,
+    required this.lang,
     required this.palette,
     required this.onStart,
     required this.onPauseResume,
@@ -1203,7 +1148,7 @@ class _TimerControls extends StatelessWidget {
   });
 
   final DrillState drill;
-  final bool isEn;
+  final VoiceLanguage lang;
   final _Palette palette;
   final VoidCallback onStart;
   final VoidCallback onPauseResume;
@@ -1224,7 +1169,7 @@ class _TimerControls extends StatelessWidget {
             background: palette.primary,
             foreground: palette.onPrimary,
             icon: Icons.refresh,
-            label: isEn ? 'START' : 'MULAI',
+            label: tr(lang, en: 'START', id: 'MULAI', es: 'INICIAR', ja: 'スタート', fr: 'DÉMARRER'),
           ),
           const SizedBox(height: 10),
           _pill(
@@ -1233,7 +1178,7 @@ class _TimerControls extends StatelessWidget {
             background: palette.surface,
             foreground: palette.ink,
             icon: Icons.bar_chart,
-            label: isEn ? 'VIEW STATS' : 'LIHAT STATISTIK',
+            label: tr(lang, en: 'VIEW STATS', id: 'LIHAT STATISTIK', es: 'VER ESTADÍSTICAS', ja: '統計を見る', fr: 'VOIR STATS'),
           ),
         ],
       );
@@ -1245,7 +1190,7 @@ class _TimerControls extends StatelessWidget {
         background: palette.primary,
         foreground: palette.onPrimary,
         icon: Icons.play_arrow,
-        label: isEn ? 'START' : 'MULAI',
+        label: tr(lang, en: 'START', id: 'MULAI', es: 'INICIAR', ja: 'スタート', fr: 'DÉMARRER'),
       );
     }
     return Row(
@@ -1258,8 +1203,8 @@ class _TimerControls extends StatelessWidget {
             foreground: palette.ink,
             icon: drill.paused ? Icons.play_arrow : Icons.pause,
             label: drill.paused
-                ? (isEn ? 'RESUME' : 'LANJUT')
-                : (isEn ? 'PAUSE' : 'JEDA'),
+                ? tr(lang, en: 'RESUME', id: 'LANJUT', es: 'REANUDAR', ja: '再開', fr: 'REPRENDRE')
+                : tr(lang, en: 'PAUSE', id: 'JEDA', es: 'PAUSA', ja: '一時停止', fr: 'PAUSE'),
           ),
         ),
         const SizedBox(width: 12),
@@ -1270,7 +1215,7 @@ class _TimerControls extends StatelessWidget {
             background: palette.primary,
             foreground: palette.onPrimary,
             icon: Icons.stop,
-            label: isEn ? 'STOP' : 'BERHENTI',
+            label: tr(lang, en: 'STOP', id: 'BERHENTI', es: 'DETENER', ja: 'ストップ', fr: 'ARRÊTER'),
           ),
         ),
       ],

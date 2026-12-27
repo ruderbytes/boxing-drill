@@ -43,3 +43,6 @@ flutter:
     - assets/audio/
     - assets/audio/voices/en/
     - assets/audio/voices/id/
+    - assets/audio/voices/es/
+    - assets/audio/voices/ja/
+    - assets/audio/voices/fr/

@@ -9,9 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
-  static const _weeksEn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  static const _weeksId = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -20,7 +17,6 @@ class StatsPage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
     final notifier = ref.read(dailyStatsProvider.notifier);
     final lang = settings?.voiceLanguage ?? VoiceLanguage.english;
-    final isEn = lang == VoiceLanguage.english;
 
     final week = notifier.lastDays(7);
     final weekTotals = totalsFor(week);
@@ -45,7 +41,7 @@ class StatsPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isEn ? 'Statistics' : 'Statistik', style: theme.textTheme.headlineMedium),
+                    Text(tr(lang, en: 'Statistics', id: 'Statistik', es: 'Estadísticas', ja: '統計', fr: 'Statistiques'), style: theme.textTheme.headlineMedium),
                     Text(
                       _formatDate(DateTime.now(), lang),
                       style: theme.textTheme.bodySmall
@@ -55,7 +51,7 @@ class StatsPage extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                tooltip: isEn ? 'Calendar & Streaks' : 'Kalender & Streaks',
+                tooltip: tr(lang, en: 'Calendar & Streaks', id: 'Kalender & Streaks', es: 'Calendario y Rachas', ja: 'カレンダー＆ストリーク', fr: 'Calendrier & Séries'),
                 onPressed: () => _showCalendarSheet(context, ref, lang),
                 icon: const Icon(Icons.calendar_month_outlined),
               ),
@@ -64,14 +60,19 @@ class StatsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           _StatCard(
             icon: Icons.sports_mma,
-            title: isEn ? 'Workout Rounds' : 'Ronde Latihan',
-            subtitle: isEn
-                ? 'Goal: $targetRoundsWeek rounds | $activeDaysThisWeek days active this week'
-                : 'Target: $targetRoundsWeek ronde | $activeDaysThisWeek hari aktif pekan ini',
+            title: tr(lang, en: 'Workout Rounds', id: 'Ronde Latihan', es: 'Rondas de Entrenamiento', ja: 'ワークアウト ラウンド', fr: 'Rounds d\'Entraînement'),
+            subtitle: tr(
+              lang,
+              en: 'Goal: $targetRoundsWeek rounds | $activeDaysThisWeek days active this week',
+              id: 'Target: $targetRoundsWeek ronde | $activeDaysThisWeek hari aktif pekan ini',
+              es: 'Meta: $targetRoundsWeek rondas | $activeDaysThisWeek días activos esta semana',
+              ja: '目標: $targetRoundsWeek ラウンド | 今週アクティブ $activeDaysThisWeek 日',
+              fr: 'Objectif : $targetRoundsWeek rounds | $activeDaysThisWeek jours actifs cette semaine',
+            ),
             pills: [
-              ('${weekTotals.rounds}', isEn ? 'Completed' : 'Ronde selesai'),
-              ('$targetPct%', isEn ? 'Target' : 'Target'),
-              ('${weekTotals.punches}', isEn ? 'Punches' : 'Pukulan'),
+              ('${weekTotals.rounds}', tr(lang, en: 'Completed', id: 'Ronde selesai', es: 'Completado', ja: '完了', fr: 'Terminé')),
+              ('$targetPct%', tr(lang, en: 'Target', id: 'Target', es: 'Meta', ja: '目標', fr: 'Objectif')),
+              ('${weekTotals.punches}', tr(lang, en: 'Punches', id: 'Pukulan', es: 'Golpes', ja: 'パンチ数', fr: 'Coups')),
             ],
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
@@ -86,14 +87,19 @@ class StatsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           _StatCard(
             icon: Icons.timer_outlined,
-            title: isEn ? 'Workout Time' : 'Waktu Latihan',
-            subtitle: isEn
-                ? 'Goal: 5 sessions | $targetMinutesWeek min this week'
-                : 'Target: 5 sesi | $targetMinutesWeek menit pekan ini',
+            title: tr(lang, en: 'Workout Time', id: 'Waktu Latihan', es: 'Tiempo de Entrenamiento', ja: 'ワークアウト時間', fr: 'Temps d\'Entraînement'),
+            subtitle: tr(
+              lang,
+              en: 'Goal: 5 sessions | $targetMinutesWeek min this week',
+              id: 'Target: 5 sesi | $targetMinutesWeek menit pekan ini',
+              es: 'Meta: 5 sesiones | $targetMinutesWeek min esta semana',
+              ja: '目標: 5セッション | 今週 $targetMinutesWeek 分',
+              fr: 'Objectif : 5 sessions | $targetMinutesWeek min cette semaine',
+            ),
             pills: [
-              ('${weekTotals.sessions}', isEn ? 'Sessions' : 'Sesi pekan ini'),
-              ('${weekTotals.seconds ~/ 60}m', isEn ? 'Total' : 'Total pekan ini'),
-              ('$avgMinutes ${isEn ? 'min' : 'mnt'}', isEn ? 'Avg session' : 'Rata-rata sesi'),
+              ('${weekTotals.sessions}', tr(lang, en: 'Sessions', id: 'Sesi pekan ini', es: 'Sesiones', ja: 'セッション数', fr: 'Sessions')),
+              ('${weekTotals.seconds ~/ 60}m', tr(lang, en: 'Total', id: 'Total pekan ini', es: 'Total', ja: '合計', fr: 'Total')),
+              ('$avgMinutes ${tr(lang, en: 'min', id: 'mnt', es: 'min', ja: '分', fr: 'min')}', tr(lang, en: 'Avg session', id: 'Rata-rata sesi', es: 'Promed. sesión', ja: '平均セッション', fr: 'Session moy.')),
             ],
             child: Padding(
               padding: const EdgeInsets.only(top: 16),
@@ -113,19 +119,26 @@ class StatsPage extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => _CalendarModalSheet(
         initialMonth: DateTime.now(),
-        isEn: lang == VoiceLanguage.english,
+        lang: lang,
       ),
     );
   }
 
   static String _formatDate(DateTime d, VoiceLanguage lang) {
-    final isEn = lang == VoiceLanguage.english;
-    final days = isEn
-        ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-        : ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    final months = isEn
-        ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-        : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    final days = switch (lang) {
+      VoiceLanguage.english => const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+      VoiceLanguage.indonesian => const ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'],
+      VoiceLanguage.spanish => const ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+      VoiceLanguage.japanese => const ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'],
+      VoiceLanguage.french => const ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
+    };
+    final months = switch (lang) {
+      VoiceLanguage.english => const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      VoiceLanguage.indonesian => const ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+      VoiceLanguage.spanish => const ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+      VoiceLanguage.japanese => const ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+      VoiceLanguage.french => const ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc'],
+    };
     return '${days[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
   }
 }
@@ -134,11 +147,11 @@ class StatsPage extends ConsumerWidget {
 class _CalendarModalSheet extends ConsumerStatefulWidget {
   const _CalendarModalSheet({
     required this.initialMonth,
-    required this.isEn,
+    required this.lang,
   });
 
   final DateTime initialMonth;
-  final bool isEn;
+  final VoiceLanguage lang;
 
   @override
   ConsumerState<_CalendarModalSheet> createState() => _CalendarModalSheetState();
@@ -168,34 +181,53 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
   static String _dayKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  static const _monthNamesEn = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-  static const _monthNamesId = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-  ];
+  static List<String> monthNames(VoiceLanguage lang) => switch (lang) {
+        VoiceLanguage.english => const [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+          ],
+        VoiceLanguage.indonesian => const [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+          ],
+        VoiceLanguage.spanish => const [
+            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+          ],
+        VoiceLanguage.japanese => const [
+            '1月', '2月', '3月', '4月', '5月', '6月',
+            '7月', '8月', '9月', '10月', '11月', '12月'
+          ],
+        VoiceLanguage.french => const [
+            'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+            'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+          ],
+      };
+
+  static List<String> weekHeaders(VoiceLanguage lang) => switch (lang) {
+        VoiceLanguage.english => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+        VoiceLanguage.indonesian => const ['S', 'S', 'R', 'K', 'J', 'S', 'M'],
+        VoiceLanguage.spanish => const ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+        VoiceLanguage.japanese => const ['月', '火', '水', '木', '金', '土', '日'],
+        VoiceLanguage.french => const ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+      };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final statsMap = ref.watch(dailyStatsProvider);
-    final isEn = widget.isEn;
+    final lang = widget.lang;
 
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
 
-    // Calculate start of grid (Monday of first week)
     final firstDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
     final startOfGrid = firstDayOfMonth.subtract(Duration(days: firstDayOfMonth.weekday - 1));
 
-    // Calculate streak stats
     final streak = streakDays(statsMap);
     final streakWeeks = (streak / 7).ceil();
 
-    // Active days in this month
     final lastDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
     var monthActiveCount = 0;
     for (var d = 1; d <= lastDayOfMonth.day; d++) {
@@ -205,8 +237,8 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
       }
     }
 
-    final monthTitle = '${(isEn ? _monthNamesEn : _monthNamesId)[_focusedMonth.month - 1]} ${_focusedMonth.year}';
-    final weekHeaders = isEn ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+    final monthTitle = '${monthNames(lang)[_focusedMonth.month - 1]} ${_focusedMonth.year}';
+    final headers = weekHeaders(lang);
 
     return Container(
       decoration: BoxDecoration(
@@ -242,30 +274,49 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
               ),
               children: [
                 TextSpan(
-                  text: isEn
-                      ? (streak > 0 ? "You're on a\n" : 'Start your\n')
-                      : (streak > 0 ? 'Kamu sedang dalam\n' : 'Mulai\n'),
+                  text: tr(
+                    lang,
+                    en: streak > 0 ? "You're on a\n" : 'Start your\n',
+                    id: streak > 0 ? 'Kamu sedang dalam\n' : 'Mulai\n',
+                    es: streak > 0 ? '¡Estás en una\n' : 'Comienza tu\n',
+                    ja: streak > 0 ? '現在\n' : '最初の\n',
+                    fr: streak > 0 ? 'Vous êtes sur une\n' : 'Commencez votre\n',
+                  ),
                 ),
                 TextSpan(
-                  text: isEn
-                      ? (streak > 0 ? '$streak-day ' : 'first ')
-                      : (streak > 0 ? 'streak $streak hari' : 'streak pertama kamu'),
+                  text: tr(
+                    lang,
+                    en: streak > 0 ? '$streak-day streak' : 'first streak',
+                    id: streak > 0 ? 'streak $streak hari' : 'streak pertama kamu',
+                    es: streak > 0 ? 'racha de $streak días' : 'primera racha',
+                    ja: streak > 0 ? '$streak日連続記録中' : 'ストリークを達成',
+                    fr: streak > 0 ? 'série de $streak jours' : 'première série',
+                  ),
                   style: TextStyle(color: scheme.primary),
                 ),
-                if (isEn)
-                  TextSpan(text: streak > 0 ? 'streak' : 'streak'),
               ],
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            isEn
-                ? (streak > 0
-                    ? "Keep it up! Follow your plan every day and don't let your streak reset."
-                    : 'Complete a workout today to build your streak and stay consistent.')
-                : (streak > 0
-                    ? 'Pertahankan! Latihan setiap hari dan jangan biarkan streak kamu terputus.'
-                    : 'Selesaikan latihan hari ini untuk mulai membangun streak harian kamu.'),
+            tr(
+              lang,
+              en: streak > 0
+                  ? "Keep it up! Follow your plan every day and don't let your streak reset."
+                  : 'Complete a workout today to build your streak and stay consistent.',
+              id: streak > 0
+                  ? 'Pertahankan! Latihan setiap hari dan jangan biarkan streak kamu terputus.'
+                  : 'Selesaikan latihan hari ini untuk mulai membangun streak harian kamu.',
+              es: streak > 0
+                  ? '¡Sigue así! Entrena cada día y no dejes que se reinicie tu racha.'
+                  : 'Completa un entrenamiento hoy para construir tu racha y mantener la constancia.',
+              ja: streak > 0
+                  ? 'その調子！毎日計画に従って、リセットさせないようにしましょう。'
+                  : '本日のワークアウトを完了して連続記録をスタートさせましょう。',
+              fr: streak > 0
+                  ? 'Continuez ainsi ! Suivez votre programme chaque jour et ne laissez pas votre série se réinitialiser.'
+                  : 'Terminez un entraînement aujourd\'hui pour développer votre série.',
+            ),
             style: TextStyle(
               color: scheme.onSurfaceVariant,
               fontSize: 13,
@@ -281,14 +332,14 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isEn ? 'Your streak' : 'Streak kamu',
+                    tr(lang, en: 'Your streak', id: 'Streak kamu', es: 'Tu racha', ja: '現在のストリーク', fr: 'Votre série'),
                     style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     streakWeeks > 0
-                        ? '$streakWeeks ${isEn ? 'weeks' : 'minggu'}'
-                        : '$streak ${isEn ? 'days' : 'hari'}',
+                        ? '$streakWeeks ${tr(lang, en: 'weeks', id: 'minggu', es: 'semanas', ja: '週間', fr: 'semaines')}'
+                        : '$streak ${tr(lang, en: 'days', id: 'hari', es: 'días', ja: '日間', fr: 'jours')}',
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -298,7 +349,7 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isEn ? 'Streak activities' : 'Aktivitas streak',
+                    tr(lang, en: 'Streak activities', id: 'Aktivitas streak', es: 'Actividades de racha', ja: 'ストリークアクティビティ', fr: 'Activités de série'),
                     style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
                   ),
                   const SizedBox(height: 2),
@@ -312,109 +363,108 @@ class _CalendarModalSheetState extends ConsumerState<_CalendarModalSheet> {
           ),
           const SizedBox(height: 20),
 
-          // Month Navigation Header (Title rata kiri, Tombol Navigasi rata kanan)
+          // Month Navigation Header
           Row(
-                children: [
-                  Text(
-                    monthTitle,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left_rounded, size: 22),
-                    onPressed: _prevMonth,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right_rounded, size: 22),
-                    onPressed: _nextMonth,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
+            children: [
+              Text(
+                monthTitle,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              const SizedBox(height: 14),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                onPressed: _prevMonth,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                onPressed: _nextMonth,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
 
-              // Weekday Header Row (M T W T F S S + 8th column, EQUAL EXPANDED)
-              Row(
-                children: [
-                  for (var col = 0; col < 7; col++)
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                          weekHeaders[col],
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+          // Weekday Header Row
+          Row(
+            children: [
+              for (var col = 0; col < 7; col++)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      headers[col],
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // Calendar Grid (Week Rows, EQUAL EXPANDED)
-              for (var weekRow = 0; weekRow < 5; weekRow++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      // 7 Day Cells
-                      for (var dayCol = 0; dayCol < 7; dayCol++)
-                        Builder(
-                          builder: (context) {
-                            final cellDate = startOfGrid.add(Duration(days: weekRow * 7 + dayCol));
-                            final isCurrentMonth = cellDate.month == _focusedMonth.month;
-                            final isToday = cellDate.year == todayDate.year &&
-                                cellDate.month == todayDate.month &&
-                                cellDate.day == todayDate.day;
-                            final key = _dayKey(cellDate);
-                            final dayStat = statsMap[key] ?? const DayStat();
-                            final hasWorkout = dayStat.sessions > 0 || dayStat.rounds > 0;
-
-                            return Expanded(
-                              child: Center(
-                                child: Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: hasWorkout
-                                        ? scheme.primary
-                                        : (isToday ? Colors.transparent : scheme.surfaceContainerHighest.withValues(alpha: 0.5)),
-                                    border: isToday
-                                        ? Border.all(color: Colors.white, width: 2)
-                                        : null,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: hasWorkout
-                                      ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.white)
-                                      : Text(
-                                          '${cellDate.day}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
-                                            color: !isCurrentMonth
-                                                ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
-                                                : scheme.onSurface,
-                                          ),
-                                        ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
                   ),
                 ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Calendar Grid
+          for (var weekRow = 0; weekRow < 5; weekRow++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  for (var dayCol = 0; dayCol < 7; dayCol++)
+                    Builder(
+                      builder: (context) {
+                        final cellDate = startOfGrid.add(Duration(days: weekRow * 7 + dayCol));
+                        final isCurrentMonth = cellDate.month == _focusedMonth.month;
+                        final isToday = cellDate.year == todayDate.year &&
+                            cellDate.month == todayDate.month &&
+                            cellDate.day == todayDate.day;
+                        final key = _dayKey(cellDate);
+                        final dayStat = statsMap[key] ?? const DayStat();
+                        final hasWorkout = dayStat.sessions > 0 || dayStat.rounds > 0;
+
+                        return Expanded(
+                          child: Center(
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: hasWorkout
+                                    ? scheme.primary
+                                    : (isToday ? Colors.transparent : scheme.surfaceContainerHighest.withValues(alpha: 0.5)),
+                                border: isToday
+                                    ? Border.all(color: Colors.white, width: 2)
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: hasWorkout
+                                  ? const Icon(Icons.sports_mma_rounded, size: 16, color: Colors.white)
+                                  : Text(
+                                      '${cellDate.day}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
+                                        color: !isCurrentMonth
+                                            ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
+                                            : scheme.onSurface,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -439,7 +489,6 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -453,48 +502,63 @@ class _StatCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: scheme.primary, size: 24),
+                child: Icon(icon, size: 20, color: scheme.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleMedium),
-                    Text(subtitle, style: theme.textTheme.bodySmall),
+                    Text(
+                      title,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: [
-              for (var i = 0; i < pills.length; i++) ...[
+              for (final (value, label) in pills) ...[
                 Expanded(
                   child: Container(
-                    height: 56,
+                    height: 52,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest,
+                      color: scheme.surface,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(pills[i].$1, style: theme.textTheme.titleSmall),
-                        Text(pills[i].$2, style: theme.textTheme.bodySmall),
+                        Text(
+                          value,
+                          style: TextStyle(
+                            color: scheme.primary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          label,
+                          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 10),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                if (i < pills.length - 1) const SizedBox(width: 10),
+                if (label != pills.last.$2) const SizedBox(width: 8),
               ],
             ],
           ),
@@ -505,7 +569,7 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// Dot-grid 7 hari x 12 minggu seperti desain.
+/// Grid heatmap 12 minggu (7 baris × 12 kolom).
 class _Heatmap extends StatelessWidget {
   const _Heatmap({
     required this.stats,
@@ -517,87 +581,99 @@ class _Heatmap extends StatelessWidget {
   final Map<String, DayStat> stats;
   final ColorScheme scheme;
   final VoiceLanguage language;
-
-  /// Target ronde harian (dari pengaturan) sebagai basis level opasitas.
   final int goalRounds;
+
+  static String _dayKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
-    final mondayOfThisWeek = todayDate.subtract(Duration(days: todayDate.weekday - 1));
-    final weekLabels = language == VoiceLanguage.english ? StatsPage._weeksEn : StatsPage._weeksId;
-    return Column(
+
+    final endDay = todayDate;
+    final startDay = endDay.subtract(const Duration(days: 83));
+    final startMonday = startDay.subtract(Duration(days: startDay.weekday - 1));
+
+    final weekHeaders = switch (language) {
+      VoiceLanguage.english => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+      VoiceLanguage.indonesian => const ['S', 'S', 'R', 'K', 'J', 'S', 'M'],
+      VoiceLanguage.spanish => const ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+      VoiceLanguage.japanese => const ['月', '火', '水', '木', '金', '土', '日'],
+      VoiceLanguage.french => const ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+    };
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var row = 0; row < 7; row++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 14,
+        Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var row = 0; row < 7; row++)
+              SizedBox(
+                height: 18,
+                child: Center(
                   child: Text(
-                    weekLabels[row],
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontSize: 9, color: scheme.onSurfaceVariant),
+                    weekHeaders[row],
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                for (var col = 0; col < 12; col++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          // col = 0: pekan ini (paling kiri dekat label)
-                          // col = 1..11: pekan-pekan sebelumnya
-                          final weekStart = mondayOfThisWeek.subtract(Duration(days: col * 7));
-                          final day = weekStart.add(Duration(days: row));
-                          final stat = stats[_dayKey(day)] ?? const DayStat();
-                          final isToday = day == todayDate;
-                          Color color;
-                          if (stat.sessions == 0) {
-                            color = scheme.surfaceContainerHighest;
-                          } else if (isToday) {
-                            color = scheme.primary;
+              ),
+          ],
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var col = 0; col < 12; col++)
+                Column(
+                  children: [
+                    for (var row = 0; row < 7; row++)
+                      Builder(
+                        builder: (context) {
+                          final cellDate = startMonday.add(Duration(days: col * 7 + row));
+                          final isFuture = cellDate.isAfter(todayDate);
+                          final key = _dayKey(cellDate);
+                          final dayStat = stats[key] ?? const DayStat();
+                          final rounds = dayStat.rounds;
+
+                          Color cellColor;
+                          if (isFuture) {
+                            cellColor = scheme.surfaceContainerHighest.withValues(alpha: 0.3);
+                          } else if (rounds == 0) {
+                            cellColor = scheme.surfaceContainerHighest;
                           } else {
-                            // Level opasitas seperti contribution graph GitHub:
-                            // naik mengikuti porsi ronde harian vs target.
-                            final ratio = goalRounds <= 0 ? 1.0 : stat.rounds / goalRounds;
-                            final alpha = switch (ratio) {
-                              >= 1 => 1.0,
-                              >= 0.66 => 0.75,
-                              >= 0.33 => 0.5,
-                              _ => 0.25,
-                            };
-                            color = scheme.primary.withValues(alpha: alpha);
+                            final ratio = (rounds / goalRounds).clamp(0.2, 1.0);
+                            cellColor = scheme.primary.withValues(alpha: ratio);
                           }
+
                           return Container(
-                            height: 16,
+                            margin: const EdgeInsets.all(2),
+                            width: 14,
+                            height: 14,
                             decoration: BoxDecoration(
-                              color: color,
+                              color: cellColor,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           );
                         },
                       ),
-                    ),
-                  ),
-              ],
-            ),
+                  ],
+                ),
+            ],
           ),
+        ),
       ],
     );
   }
-
-  static String _dayKey(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }
 
-/// Bar chart 7 hari terakhir (menit latihan).
+/// Bar chart 7 hari terakhir (Senin–Minggu).
 class _WeeklyBars extends StatelessWidget {
   const _WeeklyBars({
     required this.week,
@@ -611,69 +687,63 @@ class _WeeklyBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxMinutes = week.fold<int>(1, (m, e) => m > e.$2.seconds ? m : e.$2.seconds ~/ 60);
-    final today = DateTime.now();
-    final weekLabels = language == VoiceLanguage.english ? StatsPage._weeksEn : StatsPage._weeksId;
-    return Column(
+    final maxSeconds = week.map((e) => e.$2.seconds).reduce((a, b) => a > b ? a : b);
+    final ceiling = maxSeconds == 0 ? 600 : (maxSeconds * 1.2).ceil();
+
+    final dayLabels = switch (language) {
+      VoiceLanguage.english => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      VoiceLanguage.indonesian => const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+      VoiceLanguage.spanish => const ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+      VoiceLanguage.japanese => const ['月', '火', '水', '木', '金', '土', '日'],
+      VoiceLanguage.french => const ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+    };
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        SizedBox(
-          height: 72,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (day, stat) in week)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Stack(
-                      alignment: Alignment.bottomCenter,
-                      children: [
-                        // Background bar kosong untuk semua hari (mirip heatmap)
-                        Container(
-                          width: double.infinity,
-                          height: double.infinity,
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                        // Fill bar aktif jika ada data menit latihan
-                        if (stat.seconds > 0)
-                          FractionallySizedBox(
-                            heightFactor: ((stat.seconds ~/ 60) / maxMinutes).clamp(0.08, 1.0),
-                            widthFactor: 1.0,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: day.day == today.day
-                                    ? scheme.primary
-                                    : scheme.primary.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                            ),
-                          ),
-                      ],
+        for (var i = 0; i < 7; i++)
+          Builder(
+            builder: (context) {
+              final (date, stat) = week[i];
+              final minutes = stat.seconds ~/ 60;
+              final fraction = (stat.seconds / ceiling).clamp(0.05, 1.0);
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    minutes > 0 ? '${minutes}m' : '',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: scheme.primary,
                     ),
                   ),
-                ),
-            ],
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 24,
+                    height: 100 * fraction,
+                    decoration: BoxDecoration(
+                      color: stat.seconds > 0
+                          ? scheme.primary
+                          : scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    dayLabels[date.weekday - 1],
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            for (final (day, _) in week)
-              Expanded(
-                child: Text(
-                  weekLabels[day.weekday - 1],
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(fontSize: 9, color: scheme.onSurfaceVariant),
-                ),
-              ),
-          ],
-        ),
       ],
     );
   }
