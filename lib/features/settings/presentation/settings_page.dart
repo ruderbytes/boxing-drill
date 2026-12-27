@@ -397,7 +397,9 @@ class _SettingsForm extends ConsumerWidget {
 
                   // Subtitle
                   Text(
-                    'Get unlimited custom combos, remove all ads, and access 5 pro presets.',
+                    isEn
+                        ? 'Get unlimited custom combos, remove all ads, and access 5 pro presets.'
+                        : 'Dapatkan combo kustom tanpa batas, bebas iklan, dan akses 5 preset pro.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontSize: 14,
@@ -417,8 +419,10 @@ class _SettingsForm extends ConsumerWidget {
                   _buildPaywallItem(
                     primaryColor: primaryColor,
                     scheme: scheme,
-                    title: 'Remove All Ads',
-                    subtitle: 'No banner ads or interruptions during workouts',
+                    title: isEn ? 'Remove All Ads' : 'Hapus Semua Iklan',
+                    subtitle: isEn
+                        ? 'No banner ads or interruptions during workouts'
+                        : 'Bebas iklan banner dan gangguan saat latihan',
                   ),
                   const SizedBox(height: 16),
 
@@ -426,8 +430,10 @@ class _SettingsForm extends ConsumerWidget {
                   _buildPaywallItem(
                     primaryColor: primaryColor,
                     scheme: scheme,
-                    title: 'Unlimited Custom Combos',
-                    subtitle: 'Create endless punch sequences without restrictions',
+                    title: isEn ? 'Unlimited Custom Combos' : 'Custom Combo Tanpa Batas',
+                    subtitle: isEn
+                        ? 'Create endless punch sequences without restrictions'
+                        : 'Buat urutan pukulan tanpa batasan',
                   ),
                   const SizedBox(height: 16),
 
@@ -435,8 +441,10 @@ class _SettingsForm extends ConsumerWidget {
                   _buildPaywallItem(
                     primaryColor: primaryColor,
                     scheme: scheme,
-                    title: '5 Pro Presets (built-in)',
-                    subtitle: 'Heavy Bag Burnout, Speed & Reflex, and more',
+                    title: isEn ? '5 Pro Presets (built-in)' : '5 Preset Pro Bawaan',
+                    subtitle: isEn
+                        ? 'Heavy Bag Burnout, Speed & Reflex, and more'
+                        : 'Heavy Bag Burnout, Speed & Reflex, dan lainnya',
                   ),
                   const SizedBox(height: 16),
 
@@ -444,8 +452,8 @@ class _SettingsForm extends ConsumerWidget {
                   _buildPaywallItem(
                     primaryColor: primaryColor,
                     scheme: scheme,
-                    title: 'Create Custom Presets',
-                    subtitle: 'Save your own training settings',
+                    title: isEn ? 'Create Custom Presets' : 'Buat Preset Kustom',
+                    subtitle: isEn ? 'Save your own training settings' : 'Simpan pengaturan latihan kamu sendiri',
                   ),
                   const SizedBox(height: 24),
 
@@ -476,7 +484,7 @@ class _SettingsForm extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      child: const Text('Unlock Pro — Rp 29.000'),
+                      child: Text(isEn ? 'Unlock Pro — Rp 29.000' : 'Buka Pro — Rp 29.000'),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -486,7 +494,7 @@ class _SettingsForm extends ConsumerWidget {
                     child: TextButton(
                       onPressed: () => Navigator.pop(context),
                       child: Text(
-                        'Maybe Later',
+                        isEn ? 'Maybe Later' : 'Nanti Saja',
                         style: TextStyle(
                           color: primaryColor,
                           fontWeight: FontWeight.w600,
@@ -1365,7 +1373,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
     Widget subtitleWidget;
     if (type == PresetType.quickSetup) {
       subtitleWidget = Text(
-        'For this session only, can\'t be saved',
+        isEn ? 'For this session only, can\'t be saved' : 'Khusus sesi ini, tidak dapat disimpan',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1376,7 +1384,9 @@ class _TimeAndRhythmCard extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Changed from ${presetState.sourceBuiltInName}',
+                isEn
+                    ? 'Changed from ${presetState.sourceBuiltInName}'
+                    : 'Diubah dari ${presetState.sourceBuiltInName}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -1385,7 +1395,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
             InkWell(
               onTap: () => presetNotifier.restoreBuiltIn(),
               child: Text(
-                'Restore',
+                isEn ? 'Restore' : 'Pulihkan',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w700,
@@ -1397,7 +1407,9 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         );
       } else {
         subtitleWidget = Text(
-          'Build your own and save it as a preset',
+          isEn
+              ? 'Build your own and save it as a preset'
+              : 'Buat dan simpan sebagai preset buatan sendiri',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -1405,7 +1417,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
       }
     } else if (type == PresetType.builtIn) {
       subtitleWidget = Text(
-        'Built-in preset',
+        isEn ? 'Built-in preset' : 'Preset bawaan',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1414,7 +1426,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
       // User Preset
       if (presetState.isEdited) {
         subtitleWidget = Text(
-          'My preset · Edited, not saved yet',
+          isEn ? 'My preset · Edited, not saved yet' : 'Preset saya · Diubah, belum disimpan',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w600,
@@ -1422,7 +1434,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         );
       } else {
         subtitleWidget = Text(
-          'My preset',
+          isEn ? 'My preset' : 'Preset saya',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -1436,16 +1448,18 @@ class _TimeAndRhythmCard extends ConsumerWidget {
     final punchGapOptions = List.generate(19, (i) => (2 + i) / 10.0); // 0.2 to 2.0
 
     return _SectionCard(
-      title: drillMode == DrillMode.combo ? 'Time & Rhythm' : 'Time Settings',
+      title: drillMode == DrillMode.combo
+          ? (isEn ? 'Time & Rhythm' : 'Waktu & Ritme')
+          : (isEn ? 'Time Settings' : 'Pengaturan Timer'),
       subtitleWidget: subtitleWidget,
       children: [
         _ValueTile(
-          label: 'Rounds',
+          label: isEn ? 'Rounds' : 'Jumlah ronde',
           valueText: '${s.rounds}',
           onTap: () {
             _showSingleValuePickerSheet<int>(
               context: context,
-              title: 'Rounds',
+              title: isEn ? 'Rounds' : 'Jumlah ronde',
               initialValue: s.rounds,
               options: roundsOptions,
               formatVal: (val) => '$val',
@@ -1457,12 +1471,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         ),
         Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
         _ValueTile(
-          label: 'Round duration',
+          label: isEn ? 'Round duration' : 'Durasi ronde',
           valueText: '${s.roundSeconds} sec',
           onTap: () {
             _showDoubleDurationPickerSheet(
               context: context,
-              title: 'Round duration',
+              title: isEn ? 'Round duration' : 'Durasi ronde',
               initialSeconds: s.roundSeconds,
               minSeconds: 30,
               maxSeconds: 600,
@@ -1474,12 +1488,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         ),
         Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
         _ValueTile(
-          label: 'Rest duration',
+          label: isEn ? 'Rest duration' : 'Durasi istirahat',
           valueText: '${s.restSeconds} sec',
           onTap: () {
             _showDoubleDurationPickerSheet(
               context: context,
-              title: 'Rest duration',
+              title: isEn ? 'Rest duration' : 'Durasi istirahat',
               initialSeconds: s.restSeconds,
               minSeconds: 0,
               maxSeconds: 180,
@@ -1491,12 +1505,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         ),
         Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
         _ValueTile(
-          label: 'Preparation time',
+          label: isEn ? 'Preparation time' : 'Waktu persiapan',
           valueText: '${s.prepSeconds} sec',
           onTap: () {
             _showSingleValuePickerSheet<int>(
               context: context,
-              title: 'Preparation time',
+              title: isEn ? 'Preparation time' : 'Waktu persiapan',
               initialValue: s.prepSeconds,
               options: prepOptions,
               formatVal: (val) => '$val sec',
@@ -1509,12 +1523,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         if (drillMode == DrillMode.combo) ...[
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
           _ValueTile(
-            label: 'Pause between combos',
+            label: isEn ? 'Pause between combos' : 'Jeda antar combo',
             valueText: '${s.comboPauseSeconds.toStringAsFixed(1)} sec',
             onTap: () {
               _showSingleValuePickerSheet<double>(
                 context: context,
-                title: 'Pause between combos',
+                title: isEn ? 'Pause between combos' : 'Jeda antar combo',
                 initialValue: _round1(s.comboPauseSeconds),
                 options: comboPauseOptions,
                 formatVal: (val) => '${val.toStringAsFixed(1)} sec',
@@ -1526,12 +1540,12 @@ class _TimeAndRhythmCard extends ConsumerWidget {
           ),
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: 0.4)),
           _ValueTile(
-            label: 'Pause between punches',
+            label: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
             valueText: '${s.punchGapSeconds.toStringAsFixed(1)} sec',
             onTap: () {
               _showSingleValuePickerSheet<double>(
                 context: context,
-                title: 'Pause between punches',
+                title: isEn ? 'Pause between punches' : 'Jeda antar pukulan',
                 initialValue: _round1(s.punchGapSeconds),
                 options: punchGapOptions,
                 formatVal: (val) => '${val.toStringAsFixed(1)} sec',
@@ -1554,9 +1568,11 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Shuffle combos'),
+                      Text(isEn ? 'Shuffle combos' : 'Acak combo'),
                       Text(
-                        'Randomize combo sequence each round for reflexes.',
+                        isEn
+                            ? 'Randomize combo sequence each round for reflexes.'
+                            : 'Acak urutan combo tiap ronde untuk melatih refleks.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -1609,7 +1625,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         onPressed: () => presetNotifier.resetQuickSetup(),
         style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
         icon: const Icon(Icons.refresh, size: 18),
-        label: const Text('Reset'),
+        label: Text(isEn ? 'Reset' : 'Reset'),
       );
     } else if (type == PresetType.custom) {
       return Row(
@@ -1619,7 +1635,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
               onPressed: () => presetNotifier.resetCustom(),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Reset'),
+              label: Text(isEn ? 'Reset' : 'Reset'),
             ),
           ),
           const SizedBox(width: 8),
@@ -1631,7 +1647,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                 (name) => presetNotifier.saveAsPreset(name),
               ),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              label: const Text('Save as preset'),
+              label: Text(isEn ? 'Save as preset' : 'Simpan sebagai preset'),
             ),
           ),
         ],
@@ -1645,7 +1661,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
         ),
         style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
         icon: const Icon(Icons.copy_rounded, size: 18),
-        label: const Text('Duplicate preset'),
+        label: Text(isEn ? 'Duplicate preset' : 'Duplikat preset'),
       );
     } else {
       // User Preset
@@ -1658,7 +1674,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
           ),
           style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 44)),
           icon: const Icon(Icons.copy_rounded, size: 18),
-          label: const Text('Duplicate preset'),
+          label: Text(isEn ? 'Duplicate preset' : 'Duplikat preset'),
         );
       } else {
         return Row(
@@ -1670,7 +1686,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                 },
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 icon: const Icon(Icons.check, size: 18),
-                label: const Text('Update preset'),
+                label: Text(isEn ? 'Update preset' : 'Perbarui preset'),
               ),
             ),
             const SizedBox(width: 8),
@@ -1682,7 +1698,7 @@ class _TimeAndRhythmCard extends ConsumerWidget {
                   (name) => presetNotifier.saveAsPreset(name),
                 ),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                label: const Text('Save as new'),
+                label: Text(isEn ? 'Save as new' : 'Simpan sebagai baru'),
               ),
             ),
           ],
